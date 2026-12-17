@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v5-' + code
+const channelName = (code) => 'neonrush-moto-v6-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
@@ -22,6 +22,7 @@ export class Room {
     this.peers = new Map()
     this.roster = []
     this.inputs = {}
+    this.requests = new Set()
     this.phase = 'lobby'
     this.last = now()
     if (host) addPilot(this.roster, this.id, profile.name, profile.color)
@@ -159,8 +160,26 @@ export class Room {
       guest.send({ type: 'welcome', id })
       guest.send({ type: 'lobby', roster: this.roster })
     }
-    if (msg.type === 'input') this.inputs[id] = validInput(msg)
+    if (msg.type === 'input' && this.phase === 'game')
+      this.inputs[id] = validInput(msg)
+    if (
+      msg.type === 'rematch' &&
+      this.phase === 'end' &&
+      !this.requests.has(id)
+    ) {
+      this.requests.add(id)
+      this.callbacks.rematch?.()
+    }
     if (msg.type === 'leave') this.remove(id)
+  }
+  startRound(grid) {
+    if (!this.host || this.phase === 'game' || this.roster.length < 2)
+      return false
+    this.phase = 'game'
+    this.inputs = {}
+    this.requests.clear()
+    this.broadcast({ type: 'start', roster: this.roster, grid })
+    return true
   }
   sync() {
     this.broadcast({ type: 'lobby', roster: this.roster })
@@ -175,18 +194,22 @@ export class Room {
     setTimeout(() => guest.connection?.close(), 150)
     this.roster = this.roster.filter((p) => p.id !== id)
     delete this.inputs[id]
+    this.requests.delete(id)
     if (this.phase === 'lobby') this.sync()
+    else if (this.phase === 'end') this.callbacks.rematch?.()
     else this.callbacks.left(id)
   }
   receive(msg) {
     if (this.closed || !msg) return
     if (!this.joined && msg.type !== 'welcome' && msg.type !== 'exit') return
     this.last = now()
+    if (msg.type === 'end' && this.phase !== 'game') return
     if (msg.type === 'lobby' || msg.type === 'start' || msg.type === 'end') {
       const roster = msg.type === 'end' ? msg.data : msg.roster
       if (
         !Array.isArray(roster) ||
         roster.length > MAX_PLAYERS ||
+        !roster.some((p) => p?.id === this.id) ||
         !roster.every(
           (p) =>
             p &&
@@ -201,8 +224,25 @@ export class Room {
       for (const p of roster) {
         p.name = clean(p.name)
         if (msg.type === 'end') {
-          p.kills = Number(p.kills) || 0
-          p.lives = Number(p.lives) || 0
+          if (
+            ![
+              'kills',
+              'lives',
+              'deaths',
+              'distance',
+              'topSpeed',
+              'survival',
+              'powers',
+              'rank',
+            ].every((k) => Number.isSafeInteger(p[k]) && p[k] >= 0) ||
+            p.rank < 1 ||
+            p.rank > roster.length ||
+            p.lives > 3 ||
+            p.deaths > 3
+          ) {
+            this.fail('Risultati non validi.')
+            return
+          }
         }
       }
     }
@@ -226,6 +266,8 @@ export class Room {
           this.fail('Griglia di partenza non valida.')
           return
         }
+        this.roster = msg.roster
+        this.inputs = {}
         this.callbacks.start(msg.roster, msg.grid)
         break
       case 'frame':

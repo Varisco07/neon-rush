@@ -1,0 +1,589 @@
+dialog.results {
+  --gold: #ffe18c;
+  --pad: clamp(16px, 3vw, 34px);
+  width: min(990px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 0;
+  background: linear-gradient(115deg, #0c192d, #060b1b 80%);
+  border: 1px solid #53688b;
+  box-shadow:
+    0 16px 70px #000b,
+    0 0 42px #07bfff25;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.results::backdrop {
+  background: #010511cc;
+}
+.results .top {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  inset-inline: 22%;
+  justify-content: center;
+  text-align: center;
+}
+.results h2 {
+  font-size: clamp(20px, 2.4vw, 32px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+  color: var(--gold);
+  text-shadow:
+    0 0 27px #ffae3080,
+    0 3px 4px #0e0511;
+}
+.ceremony {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  padding: 24px var(--pad) 0;
+  height: clamp(222px, 32vh, 290px);
+  background:
+    linear-gradient(#030719be, transparent 58%, #070f20),
+    radial-gradient(
+      ellipse at 50% 70%,
+      #ffc5675e,
+      #110e2366 40%,
+      #030f224d 80%
+    ),
+    url('/art/sky.webp') center 53% / cover;
+  border-bottom: 1px solid #6f82a059;
+}
+.ceremony small {
+  color: #d3dff7;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-shadow: 0 2px 6px #000;
+}
+.ceremony small i {
+  font-size: 17px;
+}
+.podium {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  width: min(78%, 675px);
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+}
+.step {
+  --metal: #d7e8ff;
+  --height: clamp(29px, 4.6vh, 44px);
+  --face: clamp(54px, 8.2vh, 76px);
+  flex: 0 1 32%;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  grid-template-columns: 100%;
+  position: relative;
+  isolation: isolate;
+  animation: revealStep 0.5s ease-out both;
+}
+.step:before {
+  content: '';
+  position: absolute;
+  inset: -25% 7% 0;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--metal) 52%, transparent)
+  );
+  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%);
+  z-index: -1;
+}
+.step img {
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  border: 2px solid cyan;
+  box-shadow:
+    0 0 0 3px #040b1e,
+    0 0 0 4px #b3ffffa8,
+    0 0 22px #00eaff;
+  filter: hue-rotate(var(--hue)) saturate(var(--saturation));
+}
+.step b {
+  max-width: 100%;
+  padding: 7px 8px 6px;
+  font: 700 clamp(16px, 2vw, 22px)/1 var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 5px #000,
+    0 0 9px #000,
+    0 2px 2px #000;
+}
+.step span {
+  width: 100%;
+  height: var(--height);
+  color: var(--metal);
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+      110deg,
+      #ffffff0d,
+      transparent 32%,
+      #ffffff0d 32%,
+      transparent 66%
+    ),
+    linear-gradient(color-mix(in srgb, var(--metal) 23%, #091326), #071127);
+  border-top: 3px solid var(--metal);
+  box-shadow:
+    0 -4px 17px color-mix(in srgb, var(--metal) 48%, transparent),
+    inset 0 6px 13px #ffffff10;
+  font: 900 19px/1 var(--heading);
+}
+.step.medal1 {
+  --metal: var(--gold);
+  --height: clamp(39px, 6.1vh, 62px);
+  --face: clamp(64px, 9.5vh, 94px);
+  animation-delay: 0.12s;
+  z-index: 1;
+}
+.step.medal1 span {
+  font-size: 26px;
+}
+.step.medal1 i {
+  color: var(--gold);
+  font-size: 24px;
+  margin-bottom: 5px;
+  text-shadow: 0 0 10px #ffae36;
+}
+.step.medal3 {
+  --metal: #ffaf7c;
+  --height: clamp(25px, 3.8vh, 37px);
+}
+.podium:has(:nth-child(3)) .step:nth-child(2) {
+  order: -1;
+}
+@keyframes revealStep {
+  from {
+    transform: translateY(35px);
+    opacity: 0;
+  }
+}
+.report {
+  display: grid;
+  grid-template-columns: 1.28fr 1fr;
+  padding: 22px var(--pad);
+  gap: var(--pad);
+}
+.report h3 {
+  font-size: 16px;
+}
+.statHead,
+.badges,
+.again,
+.experience summary,
+.badges span {
+  display: flex;
+  align-items: center;
+}
+.statHead {
+  justify-content: space-between;
+  position: relative;
+}
+.experience summary {
+  font: 900 17px/1.2 var(--heading);
+  color: var(--cyan);
+  gap: 7px;
+  cursor: pointer;
+  list-style: none;
+  text-shadow: 0 0 14px #0abdcf77;
+}
+.experience summary::-webkit-details-marker {
+  display: none;
+}
+.experience summary i {
+  font-size: 16px;
+}
+.experience div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 1;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  background: #0b1c34;
+  border: 1px solid #29567b;
+  box-shadow: 0 6px 18px #020916;
+  border-radius: 6px;
+}
+.performance dl {
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #5067864d;
+  border: 1px solid #5067864d;
+  gap: 1px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.performance dl div {
+  padding: 12px 10px;
+  background: #0c1a31;
+}
+.performance dt,
+.badges small,
+.ranking thead,
+.again button:not(.action),
+.again small {
+  color: #b6c6df;
+  font: 700 14px/1 var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.performance dl i {
+  float: right;
+  color: #5adeff;
+  font-size: 17px;
+}
+.performance dd {
+  margin: 7px 0 0;
+  font: 700 clamp(18px, 2vw, 22px)/1.1 var(--heading);
+}
+.performance dd span {
+  font: 700 16px var(--ui);
+  color: #bfcee7;
+}
+.performance dl div:first-child {
+  background: linear-gradient(105deg, #0e394f, #0c1a31);
+  color: var(--cyan);
+}
+.performance dl div:last-child {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+}
+.performance dl div:last-child dd {
+  font-size: 17px;
+  margin: 0 0 0 auto;
+}
+.badges {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.badges small {
+  margin-right: 4px;
+}
+.badges span {
+  font: 700 15px var(--ui);
+  color: var(--gold);
+  border: 1px solid #e8ad4c4a;
+  background: linear-gradient(120deg, #ffbe3821, #ffad1109);
+  border-radius: 5px;
+  gap: 5px;
+  padding: 4px 8px;
+}
+.badges i {
+  font-size: 16px;
+}
+.badges .none {
+  border: 0;
+  background: none;
+  color: #b8c2d7;
+  padding-inline: 0;
+}
+.ranking {
+  min-width: 0;
+}
+.rows {
+  max-height: 252px;
+  margin-top: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #42617d transparent;
+}
+.ranking table {
+  width: 100%;
+  border-spacing: 0;
+  font: 700 17px var(--ui);
+  text-align: center;
+}
+.ranking thead {
+  position: sticky;
+  top: 0;
+  background: #091226;
+  z-index: 1;
+}
+.ranking th,
+.ranking td {
+  height: 36px;
+  border-bottom: 1px solid #283951;
+}
+.ranking th:nth-child(2),
+.ranking tbody th {
+  text-align: left;
+}
+.ranking tbody th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ranking tbody th:before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 15px;
+  background: var(--tone);
+  box-shadow: 0 0 9px var(--tone);
+}
+.ranking tbody th span {
+  max-width: clamp(110px, 13vw, 164px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ranking tbody tr[aria-current] {
+  background: #0b394c;
+  color: var(--cyan);
+}
+.ranking small {
+  font-size: 11px;
+  color: inherit;
+  letter-spacing: 1px;
+}
+.ranking td:first-child {
+  color: #a7bad4;
+}
+.ranking tr:first-child td:first-child {
+  color: var(--gold);
+}
+.again {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #080f20f7;
+  padding: 15px var(--pad);
+  gap: 22px;
+  border-top: 1px solid #35435c;
+}
+.again .action {
+  justify-content: center;
+  width: auto;
+  height: 49px;
+  gap: 10px;
+  padding: 0 32px;
+  margin: 0;
+  white-space: nowrap;
+}
+.again button:not(.action) {
+  font-size: 16px;
+  min-height: 40px;
+}
+.again button:not(.action):hover {
+  color: var(--cyan);
+}
+.again small {
+  margin-left: auto;
+  text-align: right;
+}
+.again .action:focus-visible {
+  outline-offset: -5px;
+}
+@media (max-width: 900px) {
+  .report {
+    grid-template-columns: 1.22fr 1fr;
+    gap: 18px;
+  }
+  .performance dt {
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  .performance dl div {
+    padding-inline: 7px;
+  }
+  .results h2 {
+    font-size: 20px;
+  }
+  .ranking table {
+    font-size: 15px;
+  }
+  .ranking thead {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .report {
+    grid-template-columns: 1fr;
+    padding-block: 17px;
+  }
+  .ranking tbody th span {
+    max-width: 38vw;
+  }
+  .rows {
+    max-height: none;
+    overflow: visible;
+  }
+  .ranking thead {
+    top: -1px;
+  }
+  .results .top {
+    top: 36px;
+    inset-inline: 6%;
+  }
+  .ceremony {
+    padding-top: 10px;
+    height: 228px;
+  }
+  .ceremony small {
+    font-size: 11px;
+    letter-spacing: 1.2px;
+  }
+  .podium {
+    width: 98%;
+  }
+  .step {
+    --face: 48px;
+    --height: 30px;
+  }
+  .step.medal1 {
+    --face: 62px;
+    --height: 38px;
+  }
+  .step.medal3 {
+    --height: 25px;
+  }
+  .step b {
+    font-size: 16px;
+  }
+  .performance dl div {
+    padding-block: 10px;
+  }
+  .again {
+    gap: 6px 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-block: 10px;
+  }
+  .again button:not(.action) {
+    font-size: 14px;
+    min-height: 32px;
+  }
+  .again .action {
+    width: 100%;
+    order: -1;
+    height: 44px;
+    font-size: 14px;
+  }
+  .again small {
+    width: 100%;
+    order: -2;
+    text-align: center;
+  }
+  .again small:empty {
+    display: none;
+  }
+}
+@media (max-width: 425px), (min-width: 761px) and (max-width: 850px) {
+  .performance dl div:not(:last-child) i {
+    display: none;
+  }
+  .performance dd {
+    font-size: 16px;
+  }
+  .performance dd span {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
+  }
+}
+.results .top h2 {
+  max-width: 100%;
+  white-space: nowrap;
+}
+.results .top h2.longTitle {
+  font-size: clamp(16px, 1.95vw, 21px);
+}
+.ceremony {
+  overflow: hidden;
+  isolation: isolate;
+}
+.ceremony .sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.sparks b {
+  position: absolute;
+  bottom: -5%;
+  left: var(--left);
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 7px currentColor;
+  color: var(--gold);
+  animation: rise 4.3s linear infinite;
+  animation-delay: var(--offset);
+}
+.sparks b:nth-child(even) {
+  background: var(--cyan);
+  color: var(--cyan);
+  width: 2px;
+  height: 3px;
+  animation-duration: 3.2s;
+}
+@keyframes rise {
+  from {
+    transform: translate(0, 0) rotate(25deg);
+    opacity: 0;
+  }
+  18%,
+  52% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(34px, -295px) rotate(260deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparks {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .results .top h2.longTitle {
+    font-size: clamp(12px, 3.55vw, 20px);
+  }
+}
+@media (max-width: 365px) {
+  .performance dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .performance dt {
+    font-size: 13px;
+  }
+  .ranking tbody th span {
+    max-width: 28vw;
+  }
+  .again button:not(.action) {
+    font-size: 13px;
+  }
+  .again {
+    column-gap: 12px;
+  }
+  .experience summary {
+    font-size: 14px;
+  }
+}
+@media (max-height: 460px) {
+  .again {
+    position: static;
+  }
+}

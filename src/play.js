@@ -11,6 +11,7 @@ import {
 import { launchers, PADS, POWER, RAMP } from './map.js'
 import { symbols, cells } from './effects.js'
 import { createWorld } from './world.js'
+import { standings } from './results.js'
 import { tone, engine } from './audio.js'
 const $ = (id) => document.getElementById(id)
 const radar = $('radar').getContext('2d')
@@ -548,15 +549,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     }
     if (s.finished) {
       finish = setTimeout(() => {
-        const results = s.riders
-          .map(({ name, lives, kills, color, id }) => ({
-            name,
-            lives,
-            kills,
-            color,
-            id,
-          }))
-          .sort((a, b) => b.lives - a.lives || b.kills - a.kills)
+        const results = standings(s.riders)
         if (room) {
           room.phase = 'end'
           room.broadcast({ type: 'end', data: results })
@@ -576,7 +569,10 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     },
     left(id) {
       const p = s.riders.find((p) => p.id === id)
-      if (p) p.lives = 0
+      if (p?.lives && !s.finished) {
+        p.retired = true
+        p.lives = 0
+      }
     },
     stop() {
       dead = true

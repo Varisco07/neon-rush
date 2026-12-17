@@ -15,6 +15,18 @@
 
 Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per tutti i 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
+## Fine gara e rivincita
+
+Il podio premia l’ultimo pilota rimasto. Gli eliminati sono ordinati per tempo di sopravvivenza e, a parità di tempo, per colpi inflitti. Chi si ritira finisce in fondo. Se gli ultimi piloti perdono l’ultima vita nello stesso istante, condividono il primo posto senza un vincitore.
+
+Il tempo va dal via all’eliminazione o al termine della gara, incluse le attese di rientro. La distanza e la velocità di punta tengono conto di tutte e tre le vite. Contano solo i potenziamenti attivati.
+
+Ogni gara conclusa vale 25 XP, più 20 per colpo e 5 per potenziamento usato. I primi tre ricevono altri 50, 25 e 10 XP rispettivamente. In caso di pareggio finale, i primi ricevono 25 XP ciascuno. Seleziona gli XP per leggere il dettaglio e il totale salvato per nome pilota in questo browser.
+
+Puoi ottenere **Campione** vincendo, **Sul podio** arrivando tra i primi tre senza vincere in una gara con almeno tre piloti, **Intoccabile** conservando le tre vite, **Cacciatore** infliggendo almeno tre colpi, **Supersonico** raggiungendo 300 km/h, **Sovraccarico** attivando tre potenziamenti e **Maratoneta** percorrendo 2 km.
+
+**Rivincita** riavvia l’allenamento o permette all’host di ripartire subito con i piloti ancora connessi e gli stessi bot. I colori e il codice restano invariati. Viene sorteggiata una nuova griglia. Gli ospiti possono chiedere la rivincita all’host.
+
 ## Neo Tokyo
 
 L’arena aperta misura 316 × 316 metri. L’host sorteggia la griglia di partenza. I piloti partono rivolti verso il centro. Al rientro la moto cambia posizione dando la precedenza ai punti lontani dalle scie e dagli altri piloti. Le quattro rampe viola lungo i lati permettono di scavalcare le scie anche senza l’energia salto.

@@ -138,6 +138,11 @@ export function newMatch(roster, grid = randomGrid()) {
       distance: 0,
       lives: 3,
       kills: 0,
+      deaths: 0,
+      survival: 0,
+      topSpeed: 0,
+      powers: 0,
+      retired: false,
       turn: 0,
       wait: 0,
       trail: [],
@@ -186,7 +191,6 @@ function spawn(p, s) {
   Object.assign(p, STARTS[slot], { slot })
   Object.assign(p, {
     speed: SPEED.min,
-    distance: 0,
     turn: 0,
     ...energyState(),
     action: p.action,
@@ -314,6 +318,7 @@ export function step(s, inputs) {
   for (const p of s.riders) {
     while (p.trail.length && p.trail[0].t < s.t - LIFE) p.trail.shift()
     if (!p.lives) continue
+    p.survival = s.t
     if (p.wait > 0) {
       p.wait -= STEP
       if (p.wait <= 0) spawn(p, s)
@@ -322,7 +327,7 @@ export function step(s, inputs) {
     if (p.bot && (!p.ai || s.tick % 9 === p.color % 9)) p.ai = autopilot(p, s)
     const input = (p.bot ? p.ai : inputs[p.id]) || {}
     p.turn = Math.max(-1, Math.min(1, input.turn || 0))
-    updatePower(p, input.action, STEP)
+    if (updatePower(p, input.action, STEP)) p.powers++
     const from = surface(p.x, p.z)
     const target = input.brake
       ? SPEED.min
@@ -351,6 +356,7 @@ export function step(s, inputs) {
         life: p.life,
         distance: p.distance,
       })
+    p.topSpeed = Math.max(p.topSpeed, p.speed)
     p.distance += p.speed * STEP
     p.x += Math.sin(p.a) * p.speed * STEP
     p.z -= Math.cos(p.a) * p.speed * STEP
@@ -378,6 +384,7 @@ export function step(s, inputs) {
   }
   for (const [p, source] of crashes) {
     p.lives--
+    p.deaths++
     const wall = typeof source === 'string'
     if (!wall && source !== p) source.kills++
     p.wait = p.lives ? 2.45 : 0

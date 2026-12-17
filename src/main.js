@@ -1,5 +1,7 @@
 import './style.css'
 import './overlay.css'
+import './summary.css'
+import { summary } from './summary.js'
 import {
   COLORS,
   KMH,
@@ -14,7 +16,7 @@ import {
 import { Room } from './network.js'
 import { garage } from './world.js'
 import { match } from './play.js'
-import { setupAudio, setVolume } from './audio.js'
+import { setupAudio, setVolume, finishSound } from './audio.js'
 
 const $ = (id) => document.getElementById(id)
 const modal = $('modal')
@@ -251,6 +253,7 @@ function createRoom(host, code) {
       start,
       frame: (d) => game?.frame(d),
       end: results,
+      rematch: updateRematch,
       fail: leave,
       left: (id) => game?.left(id),
       status: (state) => {
@@ -334,7 +337,6 @@ function lobby() {
         notice('Invita un pilota o aggiungi un bot.')
         return
       }
-      room.phase = 'game'
       start(roster)
     }
   }
@@ -347,8 +349,8 @@ function practice() {
 }
 let lastGrid = -1
 function start(roster, grid = randomGrid(lastGrid)) {
+  if (room?.host && !room.startRound(grid)) return
   lastGrid = grid
-  if (room?.host) room.broadcast({ type: 'start', roster, grid })
   close()
   clearInvite()
   game = match({
@@ -361,27 +363,39 @@ function start(roster, grid = randomGrid(lastGrid)) {
     notice,
   })
 }
+function updateRematch() {
+  if (!room?.host || room.phase !== 'end') return
+  const alone = room.roster.length < 2
+  $('rematch').disabled = alone
+  $('ready').textContent = alone
+    ? 'Invita un pilota dalla lobby'
+    : room.requests.size
+      ? 'Richieste di rivincita · ' + room.requests.size
+      : ''
+}
 function results(list) {
   game?.stop()
   game = null
-  const won = list[0].lives && list[0].id === (room?.id || 'host')
-  dialog(
-    !list[0].lives ? 'Pareggio' : won ? 'Vittoria!' : 'Fine gara',
-    `
- <div class="meta"><small>Pilota</small><small>Colpi &nbsp; / &nbsp; Vite</small></div>
- <div class="roster">${list.map((p) => '<div>' + avatar(p.color) + '<b>' + p.name + '</b>' + (p.lives ? icon('e614') : '') + '<span class="stats">' + p.kills + ' &nbsp; / &nbsp; ' + p.lives + '</span></div>').join('')}</div>
- ${!room ? primary('Riprova') : room.host ? primary('Torna alla lobby') : '<p>Attendi il ritorno alla lobby…</p>'}
- <button id="exit" class="line">${room?.host ? 'Chiudi lobby' : 'Menu principale'}</button>`,
-    null,
-  )
-  if ($('go'))
-    $('go').onclick = () => {
-      if (!room) practice()
-      else {
-        room.phase = 'lobby'
-        room.sync()
-      }
+  const { title, html, won } = summary(list, room?.id || 'host', room)
+  dialog(title, html, null, 'results')
+  if (title.length > 12) modal.querySelector('h2').classList.add('longTitle')
+  finishSound(won)
+  if (room?.host) {
+    updateRematch()
+    $('returnLobby').onclick = () => {
+      room.phase = 'lobby'
+      room.sync()
     }
+  }
+  $('rematch').onclick = () => {
+    if (!room) practice()
+    else if (room.host) start(room.roster)
+    else {
+      room.send({ type: 'rematch' })
+      $('rematch').disabled = true
+      $('ready').textContent = 'Richiesta inviata all’host'
+    }
+  }
   $('exit').onclick = () => leave()
 }
 $('profile').onclick = () => options(true)

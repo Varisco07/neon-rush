@@ -73,6 +73,7 @@ export function updatePower(p, action, dt) {
     p.vy = 20
   }
   p.power = null
+  return true
 }
 
 export function moveVertical(p, from, dt) {

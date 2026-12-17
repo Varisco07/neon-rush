@@ -128,3 +128,11 @@ export function setupAudio(v) {
     )
     .join('')
 }
+
+export function finishSound(won) {
+  if (!ctx || muted) return
+  const notes = won ? [330, 494, 659, 831, 988] : [330, 440, 554]
+  notes.forEach((f, i) =>
+    tone(f, 0.52, 0.09, 'triangle', f, ctx.currentTime + i * 0.095),
+  )
+}
