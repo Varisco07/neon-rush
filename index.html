@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#030817" />
+    <title>Neon Rush · Moto Battle Arena</title>
+    <link rel="icon" href="./art/pilot.webp" />
+    <link rel="preload" href="./art/rush.webp" as="image" />
+  </head>
+  <body>
+    <div id="home">
+      <div id="art"></div>
+      <div class="shade"></div>
+      <header>
+        <button id="profile" aria-label="Modifica pilota">
+          <span class="avatar"><img src="./art/pilot.webp" alt="" /></span>
+          <span class="identity"
+            ><small>Pilota</small><strong id="nick"></strong
+          ></span>
+          <i>&#xe3b4;</i>
+        </button>
+        <nav>
+          <button class="square" id="sound" aria-label="Disattiva audio">
+            <i>&#xe44a;</i>
+          </button>
+          <button class="square" id="settings" aria-label="Impostazioni">
+            <i>&#xe272;</i>
+          </button>
+        </nav>
+      </header>
+      <main>
+        <div class="brand">
+          <h1><span>NEON</span><span>RUSH</span></h1>
+          <div class="strap"><b></b> Moto Battle Arena <b></b></div>
+        </div>
+        <div class="menu">
+          <button class="action primary" id="create">
+            <i>&#xe3d4;</i>Crea lobby<i>&#xe12a;</i>
+          </button>
+          <button class="action secondary" id="join">
+            <i>&#xe4d6;</i>Entra in lobby<i>&#xe12a;</i>
+          </button>
+          <button class="train" id="practice">
+            <i>&#xe26e;</i>Allenamento
+          </button>
+        </div>
+      </main>
+      <footer>
+        <button id="help"><i>&#xe3e8;</i> Come si gioca</button>
+        <div id="player">
+          <span class="wave" aria-hidden="true"></span>
+          <span id="track">Midnight Drive</span>
+          <button id="play" aria-label="Riproduci musica">
+            <i>&#xe3d0;</i>
+          </button>
+          <button id="next" aria-label="Brano successivo">
+            <i>&#xe5a6;</i>
+          </button>
+        </div>
+      </footer>
+    </div>
+    <div id="game" hidden>
+      <div id="scene"></div>
+      <div id="hud">
+        <div id="lives"></div>
+        <button id="pause" class="square" aria-label="Menu di gara">
+          <i>&#xe39e;</i>
+        </button>
+        <div id="score"></div>
+        <canvas id="radar" width="360" height="360"></canvas>
+        <div id="speed">
+          <strong></strong> KM/H
+          <div><em></em></div>
+          <small>Turbo</small>
+        </div>
+        <div id="banner"></div>
+        <div id="feed"></div>
+        <div id="touch">
+          <button data-key="ArrowLeft" aria-label="Sinistra">
+            <i>&#xe138;</i>
+          </button>
+          <button data-key="ArrowRight" aria-label="Destra">
+            <i>&#xe13a;</i>
+          </button>
+          <button data-key="Space" aria-label="Turbo"><i>&#xe2de;</i></button>
+        </div>
+      </div>
+    </div>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

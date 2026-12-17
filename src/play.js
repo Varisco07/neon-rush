@@ -1,0 +1,374 @@
+import { COLORS, SIZE, STEP, LIFE, step, newMatch } from './sim.js'
+import { createWorld } from './world.js'
+import { tone, engine } from './audio.js'
+const $ = (id) => document.getElementById(id)
+const radar = $('radar').getContext('2d')
+const scale = 168 / SIZE
+function map(ctx, s, id, large = false) {
+  ctx.clearRect(0, 0, 360, 360)
+  ctx.fillStyle = '#020c1bc9'
+  ctx.fillRect(0, 0, 360, 360)
+  ctx.save()
+  ctx.translate(180, 180)
+  ctx.strokeStyle = '#77dbff27'
+  ctx.lineWidth = 1
+  for (let i = -160; i <= 160; i += 40) {
+    ctx.beginPath()
+    ctx.moveTo(i, -168)
+    ctx.lineTo(i, 168)
+    ctx.moveTo(-168, i)
+    ctx.lineTo(168, i)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = '#f23799'
+  ctx.lineWidth = 2
+  ctx.strokeRect(-168, -168, 336, 336)
+  for (const p of s.riders) {
+    const color = COLORS[p.color]
+    ctx.strokeStyle = color
+    ctx.lineWidth = large ? 1.7 : 2.6
+    ctx.beginPath()
+    let prev
+    for (const q of p.trail) {
+      if (prev === q.life) ctx.lineTo(q.x * scale, q.z * scale)
+      else ctx.moveTo(q.x * scale, q.z * scale)
+      prev = q.life
+    }
+    ctx.stroke()
+    if (!p.lives || p.wait) continue
+    ctx.save()
+    ctx.translate(p.x * scale, p.z * scale)
+    ctx.rotate(p.a)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    if (p.id === id || large) {
+      const d = large ? 5 : 12
+      ctx.moveTo(0, -d)
+      ctx.lineTo(d * 0.65, d * 0.75)
+      ctx.lineTo(0, d * 0.5)
+      ctx.lineTo(-d * 0.65, d * 0.75)
+      ctx.closePath()
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = p.id === id ? 1.8 : 0.3
+      ctx.stroke()
+    } else ctx.arc(0, 0, 6, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+function flatWorld() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 360
+  c.className = 'fallback'
+  const context = c.getContext('2d')
+  $('scene').replaceChildren(c)
+  return {
+    draw: (s, id) => map(context, s, id, true),
+    dispose: () => c.remove(),
+    explode: () => {},
+  }
+}
+// Only live transforms are sent. Remote clients reconstruct each continuous trail.
+export function match({ roster, id, room, quality, onEnd, notice }) {
+  const host = !room || room.host,
+    s = newMatch(roster)
+  let world,
+    paused = false,
+    dead = false,
+    raf,
+    timer,
+    finish,
+    follow = id
+  try {
+    world = createWorld($('scene'), quality)
+  } catch {
+    notice('WebGL non disponibile. Visuale dall’alto attiva.')
+    world = flatWorld()
+  }
+  const local = s.riders.find((p) => p.id === id)
+  const inputs = room?.inputs || {},
+    keys = new Set(),
+    seen = new Set()
+  let lastTime = performance.now(),
+    lastDraw = lastTime,
+    accum = 0,
+    prevSecond = 5,
+    packet = 0,
+    lastSent = 0
+  $('game').hidden = false
+  $('home').hidden = true
+  $('feed').textContent = ''
+  $('banner').textContent = ''
+  $('hud').style.setProperty('--tone', COLORS[local.color])
+  $('radar').hidden = !!document.querySelector('.fallback')
+  $('score').innerHTML = s.riders
+    .map(
+      (p) =>
+        '<div style="--c:' +
+        COLORS[p.color] +
+        '"><span>' +
+        p.name +
+        '</span><b>3</b></div>',
+    )
+    .join('')
+  const control = () => {
+    const has = (...ks) => ks.some((k) => keys.has(k))
+    const input = {
+      turn:
+        Number(has('ArrowRight', 'KeyD')) - Number(has('ArrowLeft', 'KeyA')),
+      boost: has('Space', 'ArrowUp', 'KeyW'),
+      brake: has('ArrowDown', 'KeyS'),
+    }
+    if (!host) room.send({ type: 'input', ...input })
+    inputs[id] = input
+  }
+  const press = (e) => {
+    if (document.querySelector('dialog[open]')) return
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      $('pause').click()
+      return
+    }
+    if (
+      ![
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowDown',
+        'ArrowUp',
+        'Space',
+        'KeyA',
+        'KeyW',
+        'KeyS',
+        'KeyD',
+      ].includes(e.code)
+    )
+      return
+    e.preventDefault()
+    if (!keys.has(e.code)) {
+      keys.add(e.code)
+      control()
+    }
+  }
+  const release = (e) => {
+    if (keys.delete(e.code)) control()
+  }
+  const clear = () => {
+    keys.clear()
+    control()
+  }
+  const abort = new AbortController(),
+    opts = { signal: abort.signal }
+  window.addEventListener('keydown', press, opts)
+  window.addEventListener('keyup', release, opts)
+  window.addEventListener('blur', clear, opts)
+  for (const button of document.querySelectorAll('[data-key]')) {
+    button.addEventListener(
+      'pointerdown',
+      (e) => {
+        button.setPointerCapture(e.pointerId)
+        keys.add(button.dataset.key)
+        control()
+      },
+      opts,
+    )
+    button.addEventListener(
+      'lostpointercapture',
+      () => release({ code: button.dataset.key }),
+      opts,
+    )
+  }
+  clear()
+  function snapshot() {
+    return {
+      t: s.t,
+      events: s.events,
+      r: s.riders.map((p) => [
+        p.x,
+        p.z,
+        p.a,
+        p.speed,
+        p.turn,
+        p.boost,
+        p.energy,
+        p.shield,
+        p.wait,
+        p.life,
+        p.lives,
+        p.kills,
+      ]),
+    }
+  }
+  function frame(data) {
+    if (dead) return
+    s.t = data.t
+    s.events = data.events
+    packet = performance.now()
+    s.riders.forEach((p, i) => {
+      const [
+        x,
+        z,
+        a,
+        speed,
+        turn,
+        boost,
+        energy,
+        shield,
+        wait,
+        life,
+        lives,
+        kills,
+      ] = data.r[i]
+      Object.assign(p, {
+        x,
+        z,
+        a,
+        speed,
+        turn,
+        boost,
+        energy,
+        shield,
+        wait,
+        life,
+        lives,
+        kills,
+      })
+      if (lives && !wait && s.t >= 0) p.trail.push({ x, z, life, t: s.t })
+      while (p.trail.length && p.trail[0].t < s.t - LIFE) p.trail.shift()
+    })
+  }
+  function draw(now) {
+    if (dead) return
+    raf = requestAnimationFrame(draw)
+    if (paused) return
+    const dt = Math.min(0.1, (now - lastDraw) / 1000)
+    lastDraw = now
+    if (!host && packet && now - packet > 3500) {
+      $('banner').textContent = 'Attesa host…'
+      engine(0)
+      return
+    }
+    const who = s.riders.find((p) => p.id === follow)
+    if (!who?.lives) follow = s.riders.find((p) => p.lives)?.id || id
+    for (const e of s.events) {
+      if (seen.has(e.id)) continue
+      seen.add(e.id)
+      const p = s.riders.find((q) => q.id === e.who),
+        q = s.riders.find((q) => q.id === e.by)
+      world.explode(e, COLORS[p.color], e.who === id)
+      tone(160, 0.64, e.who === id ? 0.31 : 0.07, 'sawtooth', 22)
+      $('feed').textContent =
+        q === p
+          ? p.name + ' ha urtato il bordo'
+          : q.name + ' ha colpito ' + p.name
+    }
+    if (!s.events.length) $('feed').textContent = ''
+    const second = Math.ceil(-s.t)
+    if (second !== prevSecond && second >= 0) {
+      tone(second ? 420 : 890, 0.24, 0.21)
+      prevSecond = second
+    }
+    $('banner').textContent =
+      s.t < 0
+        ? second
+        : s.t < 0.65
+          ? 'VIA!'
+          : !local.lives
+            ? 'Eliminato · ' +
+              (s.riders.find((p) => p.id === follow)?.name || '')
+            : local.wait
+              ? 'Rientro in ' + Math.ceil(local.wait)
+              : local.shield
+                ? 'Scudo attivo'
+                : ''
+    $('banner').className = s.t < 0.65 ? 'count' : ''
+    $('lives').innerHTML =
+      '<small>' +
+      local.name +
+      '</small>' +
+      '<i>&#xe2a8;</i>'.repeat(local.lives)
+    $('speed').querySelector('strong').textContent =
+      local.wait || !local.lives || s.t < 0
+        ? '0'
+        : Math.round(local.speed * 3.6)
+    $('speed').querySelector('em').style.width = 100 * local.energy + '%'
+    s.riders.forEach((p, i) => {
+      $('score').children[i].lastChild.textContent = p.lives
+    })
+    engine(local.wait || !local.lives || s.t < 0 ? 0 : local.speed)
+    map(radar, s, follow)
+    if (host || s.t < 0 || !packet) world.draw(s, follow, dt)
+    else {
+      const lag = Math.min(0.08, Math.max(0, (now - packet) / 1000))
+      const riders = s.riders.map((p) => {
+        if (!p.lives || p.wait) return p
+        const a = p.a + lag * p.turn * (p.boost ? 1.69 : 2.24)
+        return {
+          ...p,
+          a,
+          x: p.x + lag * p.speed * Math.sin(a),
+          z: p.z - lag * p.speed * Math.cos(a),
+        }
+      })
+      world.draw({ ...s, riders }, follow, dt)
+    }
+  }
+  function update() {
+    const time = performance.now()
+    const elapsed = Math.min(0.25, (time - lastTime) / 1000)
+    lastTime = time
+    if (paused || dead || s.finished) return
+    accum += elapsed
+    while (accum >= STEP && !s.finished) {
+      step(s, inputs)
+      accum -= STEP
+    }
+    if (room && room.peers.size && (s.finished || time - lastSent >= 46)) {
+      room.broadcast({ type: 'frame', data: snapshot() })
+      lastSent = time
+    }
+    if (s.finished) {
+      finish = setTimeout(() => {
+        const results = s.riders
+          .map(({ name, lives, kills, color, id }) => ({
+            name,
+            lives,
+            kills,
+            color,
+            id,
+          }))
+          .sort((a, b) => b.lives - a.lives || b.kills - a.kills)
+        if (room) {
+          room.phase = 'end'
+          room.broadcast({ type: 'end', data: results })
+        }
+        onEnd(results)
+      }, 950)
+    }
+  }
+  if (host) timer = setInterval(update, 1000 / 90)
+  raf = requestAnimationFrame(draw)
+  return {
+    frame,
+    pause(on) {
+      clear()
+      paused = on && !room
+      if (paused) engine(0)
+    },
+    left(id) {
+      const p = s.riders.find((p) => p.id === id)
+      if (p) p.lives = 0
+    },
+    stop() {
+      dead = true
+      abort.abort()
+      clearTimeout(finish)
+      clearInterval(timer)
+      cancelAnimationFrame(raf)
+      world.dispose()
+      engine(0)
+      $('game').hidden = true
+      $('home').hidden = false
+    },
+  }
+}

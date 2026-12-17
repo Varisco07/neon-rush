@@ -1,0 +1,26 @@
+{
+  "name": "neon-rush",
+  "version": "1.0.0",
+  "description": "Gioco 3D multiplayer di moto con scie al neon",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "@phosphor-icons/web": "^2.1.2",
+    "peerjs": "^1.5.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}

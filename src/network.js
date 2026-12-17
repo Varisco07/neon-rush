@@ -1,0 +1,266 @@
+import Peer from 'peerjs'
+import { addPilot, clean, COLORS } from './sim.js'
+const channelName = (code) => 'neonrush-moto-v1-' + code
+const uid = () => Math.random().toString(36).slice(2, 12)
+const now = () => performance.now()
+const validInput = (m) => ({
+  turn: Math.sign(Number(m.turn)) || 0,
+  boost: !!m.boost,
+  brake: !!m.brake,
+})
+
+// BroadcastChannel connects tabs immediately, even when internet signaling is unavailable.
+// Other devices use a direct WebRTC connection. Only the host advances the simulation.
+export class Room {
+  constructor(host, code, profile, callbacks) {
+    this.host = host
+    this.code = code
+    this.id = host ? 'host' : uid()
+    this.profile = profile
+    this.callbacks = callbacks
+    this.peers = new Map()
+    this.roster = []
+    this.inputs = {}
+    this.phase = 'lobby'
+    this.last = now()
+    if (host) addPilot(this.roster, this.id, profile.name, profile.color)
+    this.local =
+      typeof BroadcastChannel === 'function'
+        ? new BroadcastChannel(channelName(code))
+        : null
+    if (this.local)
+      this.local.onmessage = ({ data }) => {
+        const { to, from, msg } = data
+        if (to !== this.id || !msg) return
+        if (host && from !== 'host') {
+          if (msg.type === 'join' && !this.peers.has(from))
+            this.accept(from, msg, (answer) => this.post(from, answer))
+          else this.fromGuest(from, msg)
+        } else if (
+          !host &&
+          from === 'host' &&
+          (!this.connection || this.viaLocal)
+        ) {
+          this.viaLocal = true
+          this.receive(msg)
+        }
+      }
+    if (!host) this.post('host', { type: 'join', ...profile })
+    this.start = setTimeout(
+      () => {
+        if (!this.viaLocal) this.connect()
+      },
+      host ? 0 : 250,
+    )
+    this.timer = setInterval(() => this.heartbeat(), 1500)
+  }
+  post(to, msg) {
+    if (!this.closed) this.local?.postMessage({ to, from: this.id, msg })
+  }
+  connect() {
+    if (this.closed) return
+    const opts = { debug: 0, secure: true }
+    const peer = (this.peer = this.host
+      ? new Peer(channelName(this.code), opts)
+      : new Peer(opts))
+    const cb = this.callbacks
+    peer.on('open', () => {
+      if (this.closed) return
+      if (this.host) {
+        cb.status('Online')
+        return
+      }
+      if (this.viaLocal) return
+      const c = (this.connection = peer.connect(channelName(this.code), {
+        reliable: true,
+        serialization: 'json',
+      }))
+      c.on('open', () => c.send({ type: 'join', ...this.profile }))
+      c.on('data', (msg) => this.receive(msg))
+      c.on('close', () => this.fail('Connessione con l’host interrotta.'))
+      c.on('error', () => this.fail('Connessione non riuscita.'))
+    })
+    peer.on('connection', (c) => {
+      if (!this.host) {
+        c.close()
+        return
+      }
+      const id = uid()
+      const timeout = setTimeout(() => {
+        if (!this.peers.has(id)) c.close()
+      }, 6000)
+      c.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return
+        if (msg.type === 'join' && !this.peers.has(id))
+          this.accept(
+            id,
+            msg,
+            (m) => {
+              if (
+                c.open &&
+                !(m.type === 'frame' && c.dataChannel.bufferedAmount > 64000)
+              )
+                c.send(m)
+            },
+            c,
+          )
+        else this.fromGuest(id, msg)
+      })
+      c.on('close', () => {
+        clearTimeout(timeout)
+        this.remove(id)
+      })
+      c.on('error', () => this.remove(id))
+    })
+    peer.on('error', (err) => {
+      if (this.closed || this.viaLocal) return
+      if (this.host) {
+        if (err.type === 'unavailable-id')
+          this.fail('Codice già in uso. Crea una nuova lobby.')
+        else if (!peer.open) cb.status('Solo in questo browser')
+      } else if (!this.joined)
+        this.fail(
+          err.type === 'peer-unavailable'
+            ? 'Lobby non trovata. Verifica il codice.'
+            : 'Rete non disponibile. Riprova.',
+        )
+    })
+    peer.on('disconnected', () => {
+      if (this.host && !this.closed) cb.status('Solo in questo browser')
+    })
+  }
+  accept(id, msg, send, connection) {
+    if (this.closed) return
+    if (this.phase !== 'lobby' || this.roster.length >= 8) {
+      send({
+        type: 'exit',
+        reason:
+          this.phase !== 'lobby' ? 'Partita già iniziata.' : 'Lobby piena.',
+      })
+      return
+    }
+    addPilot(this.roster, id, msg.name, msg.color)
+    this.peers.set(id, { send, connection, last: now() })
+    send({ type: 'welcome', id })
+    this.sync()
+  }
+  fromGuest(id, msg) {
+    const guest = this.peers.get(id)
+    if (!guest) return
+    guest.last = now()
+    if (msg.type === 'input') this.inputs[id] = validInput(msg)
+    if (msg.type === 'leave') this.remove(id)
+  }
+  sync() {
+    this.broadcast({ type: 'lobby', roster: this.roster })
+    this.callbacks.lobby()
+  }
+  remove(id, kick = false) {
+    const guest = this.peers.get(id)
+    if (!guest || this.closed) return
+    if (kick)
+      guest.send({ type: 'exit', reason: 'L’host ti ha rimosso dalla lobby.' })
+    this.peers.delete(id)
+    setTimeout(() => guest.connection?.close(), 150)
+    this.roster = this.roster.filter((p) => p.id !== id)
+    delete this.inputs[id]
+    if (this.phase === 'lobby') this.sync()
+    else this.callbacks.left(id)
+  }
+  receive(msg) {
+    if (this.closed || !msg) return
+    this.last = now()
+    if (msg.type === 'lobby' || msg.type === 'start' || msg.type === 'end') {
+      const roster = msg.type === 'end' ? msg.data : msg.roster
+      if (
+        !Array.isArray(roster) ||
+        roster.length > 8 ||
+        !roster.every(
+          (p) =>
+            p &&
+            Number.isInteger(p.color) &&
+            COLORS[p.color] &&
+            typeof p.id === 'string',
+        )
+      ) {
+        this.fail('Dati della lobby non validi.')
+        return
+      }
+      for (const p of roster) {
+        p.name = clean(p.name)
+        if (msg.type === 'end') {
+          p.kills = Number(p.kills) || 0
+          p.lives = Number(p.lives) || 0
+        }
+      }
+    }
+    switch (msg.type) {
+      case 'welcome':
+        this.joined = true
+        this.id = msg.id
+        break
+      case 'lobby':
+        this.phase = 'lobby'
+        this.roster = msg.roster
+        this.callbacks.lobby()
+        break
+      case 'start':
+        this.phase = 'game'
+        this.callbacks.start(msg.roster)
+        break
+      case 'frame':
+        this.callbacks.frame(msg.data)
+        break
+      case 'end':
+        this.phase = 'end'
+        this.callbacks.end(msg.data)
+        break
+      case 'exit':
+        this.fail(String(msg.reason))
+    }
+  }
+  heartbeat() {
+    if (this.host) {
+      for (const [id, p] of this.peers)
+        if (now() - p.last > 13000) this.remove(id)
+      this.broadcast({ type: 'ping' })
+      if (
+        this.peer?.disconnected &&
+        !this.peer.destroyed &&
+        now() - this.last > 7000
+      ) {
+        this.last = now()
+        this.peer.reconnect()
+      }
+    } else {
+      if (now() - this.last > 13000)
+        this.fail(
+          this.joined
+            ? 'Host disconnesso.'
+            : 'Lobby non raggiungibile. Verifica il codice e la rete.',
+        )
+      else if (this.joined) this.send({ type: 'ping' })
+    }
+  }
+  send(m) {
+    if (this.viaLocal) this.post('host', m)
+    else if (this.connection?.open) this.connection.send(m)
+  }
+  broadcast(m) {
+    for (const p of this.peers.values()) p.send(m)
+  }
+  fail(reason) {
+    if (!this.closed) this.callbacks.fail(reason)
+  }
+  close() {
+    if (this.closed) return
+    if (this.host)
+      this.broadcast({ type: 'exit', reason: 'L’host ha chiuso la lobby.' })
+    else this.send({ type: 'leave' })
+    this.closed = true
+    clearTimeout(this.start)
+    clearInterval(this.timer)
+    this.local?.close()
+    setTimeout(() => this.peer?.destroy(), 150)
+  }
+}

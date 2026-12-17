@@ -1,0 +1,382 @@
+import './style.css'
+import './overlay.css'
+import { COLORS, HUES, BOT_NAMES, clean, addPilot } from './sim.js'
+import { Room } from './network.js'
+import { match } from './play.js'
+import { setupAudio, setVolume } from './audio.js'
+
+const $ = (id) => document.getElementById(id)
+const modal = $('modal')
+const defaults = { name: 'Pilota_01', color: 0, volume: 0.5, quality: 'auto' }
+let profile = { ...defaults }
+try {
+  Object.assign(profile, JSON.parse(localStorage.getItem('neon-rush-profile')))
+} catch {}
+profile.name = clean(profile.name)
+const tint = (c) => '--tone:' + COLORS[c] + ';--hue:' + HUES[c] + 'deg'
+const avatar = (c) =>
+  '<span class="avatar" style="' +
+  tint(c) +
+  '"><img alt="" src="./art/pilot.webp"></span>'
+const icon = (code) => '<i aria-hidden="true">&#x' + code + ';</i>'
+let room, game, back, toastTimer, networkState
+function save() {
+  $('nick').textContent = profile.name
+  $('profile').style.cssText = tint(profile.color)
+  try {
+    localStorage.setItem('neon-rush-profile', JSON.stringify(profile))
+  } catch {}
+}
+save()
+setupAudio(profile.volume)
+function notice(msg) {
+  $('toast').textContent = msg
+  $('toast').classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3700)
+}
+function close() {
+  modal.close()
+  back = null
+  document.body.append($('toast'))
+}
+function dialog(title, content, onBack = close, kind = '') {
+  back = onBack
+  document.body.append($('toast'))
+  modal.className = kind
+  modal.innerHTML =
+    '<div class="top"><h2>' +
+    title +
+    '</h2>' +
+    (back
+      ? '<button aria-label="Chiudi" class="close">' +
+        icon('e4f6') +
+        '</button>'
+      : '') +
+    '</div>' +
+    content
+  modal.append($('toast'))
+  if (back) modal.querySelector('.close').onclick = back
+  if (!modal.open) modal.showModal()
+  modal.scrollTop = 0
+}
+modal.oncancel = (e) => {
+  e.preventDefault()
+  back?.()
+}
+modal.onclick = (e) => {
+  const b = modal.getBoundingClientRect()
+  if (
+    e.target === modal &&
+    (e.clientX < b.left ||
+      e.clientX > b.right ||
+      e.clientY < b.top ||
+      e.clientY > b.bottom)
+  )
+    back?.()
+}
+function primary(text, id = 'go', type = 'primary') {
+  return (
+    '<button class="action ' +
+    type +
+    '" id="' +
+    id +
+    '">' +
+    text +
+    icon('e12a') +
+    '</button>'
+  )
+}
+function options(edit = false, code = '') {
+  const joining = !edit
+  let c = profile.color
+  dialog(
+    edit ? 'Il tuo pilota' : 'Entra in lobby',
+    `
+ <form id="form">
+  ${joining ? '<label>Codice squadra<input inputmode="numeric" id="code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label>' : ''}
+  <label>Nome pilota<input id="name" maxlength="14" required autocomplete="nickname"></label>
+  <div class="colors"><small>Colore preferito</small><div class="swatches">${COLORS.map((value, i) => '<button aria-label="' + ['Ciano', 'Rosa', 'Arancio', 'Verde', 'Viola', 'Rosso', 'Blu', 'Giallo'][i] + '" type="button" style="--c:' + value + '"></button>').join('')}</div></div>
+  ${primary(edit ? 'Salva' : 'Entra')}
+ </form>`,
+    () => {
+      clearInvite()
+      close()
+    },
+  )
+  const choices = [...modal.querySelectorAll('.swatches button')]
+  const select = (i) => {
+    c = i
+    choices.forEach((b, j) => b.setAttribute('aria-pressed', j === i))
+  }
+  choices.forEach((b, i) => (b.onclick = () => select(i)))
+  select(c)
+  $('name').value = profile.name
+  if (joining) {
+    $('code').value = code
+    $('code').oninput = (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '')
+    }
+  }
+  const field = joining && !code ? $('code') : $('name')
+  field.focus()
+  field.select()
+  $('form').onsubmit = (e) => {
+    e.preventDefault()
+    profile.name = clean($('name').value)
+    profile.color = c
+    save()
+    if (joining) createRoom(false, $('code').value)
+    else close()
+  }
+}
+function settings() {
+  dialog(
+    'Impostazioni',
+    `<label>Volume <output id="vol"></output><input id="volume" type="range" min="0" max="100" step="1"></label>
+ <label>Qualità grafica<select id="quality"><option value="auto">Automatica</option><option value="high">Alta</option><option value="low">Prestazioni</option></select></label>
+ ${document.fullscreenEnabled ? '<button class="line" id="full">' + icon('e0a2') + (document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero') + '</button>' : ''}
+ ${primary('Fatto')}`,
+  )
+  $('quality').value = profile.quality
+  $('quality').onchange = (e) => {
+    profile.quality = e.target.value
+    save()
+  }
+  $('volume').value = Math.round(profile.volume * 100)
+  $('vol').textContent = $('volume').value + '%'
+  $('volume').oninput = (e) => {
+    $('vol').textContent = e.target.value + '%'
+    setVolume((profile.volume = e.target.value / 100))
+    save()
+  }
+  if ($('full'))
+    $('full').onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen()
+        else await document.documentElement.requestFullscreen()
+        settings()
+      } catch {
+        notice('Schermo intero non disponibile.')
+      }
+    }
+  $('go').onclick = close
+}
+function help() {
+  dialog(
+    'Come si gioca',
+    `
+ <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. La tua scia dura 10 secondi e per te è innocua.</p>
+ <p>Hai <strong>3 vite</strong>. Evita le scie rivali e il bordo rosa. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
+ <div class="keys">Sterza <span><kbd>A</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>→</kbd></span></div>
+ <div class="keys">Turbo <span><kbd>Spazio</kbd> o <kbd>↑</kbd></span></div>
+ <div class="keys">Frena <span><kbd>S</kbd> o <kbd>↓</kbd></span></div>
+ <p>La moto accelera da sola. Su telefono tieni premute le frecce o il fulmine per il turbo.</p>
+ ${primary('Ho capito')}`,
+  )
+  $('go').onclick = close
+}
+function clearInvite() {
+  if (location.search) history.replaceState(null, '', location.pathname)
+}
+function leave(reason) {
+  game?.stop()
+  game = null
+  room?.close()
+  room = null
+  clearInvite()
+  close()
+  if (typeof reason === 'string') notice(reason)
+}
+function confirmLeave() {
+  dialog(
+    room.host ? 'Chiudi lobby?' : 'Esci dalla lobby?',
+    `<p>${room.host ? 'Tutti i piloti verranno disconnessi.' : 'Potrai rientrare con il codice prima della partenza.'}</p>${primary('Conferma')}<button class="line" id="stay">Annulla</button>`,
+    lobby,
+  )
+  $('go').onclick = () => leave()
+  $('stay').onclick = lobby
+}
+function createRoom(host, code) {
+  networkState = 'Connessione…'
+  if (!host)
+    dialog(
+      'Connessione…',
+      '<p>Ricerca della lobby ' +
+        code +
+        '</p><button class="line" id="cancel">Annulla</button>',
+      () => leave(),
+    )
+  room = new Room(
+    host,
+    code,
+    { name: profile.name, color: profile.color },
+    {
+      lobby,
+      start,
+      frame: (d) => game?.frame(d),
+      end: results,
+      fail: leave,
+      left: (id) => game?.left(id),
+      status: (state) => {
+        networkState = state
+        if ($('net')) $('net').textContent = state
+      },
+    },
+  )
+  if (host) lobby()
+  else $('cancel').onclick = () => leave()
+}
+async function copy(value) {
+  try {
+    await navigator.clipboard.writeText(value)
+    notice('Copiato negli appunti')
+  } catch {
+    const area = document.createElement('textarea')
+    modal.append(area)
+    area.value = value
+    area.select()
+    if (document.execCommand('copy')) {
+      notice('Copiato negli appunti')
+      area.remove()
+    } else notice('Copia il testo selezionato')
+  }
+}
+function addBot(roster) {
+  const i = BOT_NAMES.findIndex(
+    (name) => !roster.some((p) => p.bot && p.name === name),
+  )
+  if (i >= 0) addPilot(roster, 'bot' + i, BOT_NAMES[i], null, true)
+}
+function lobby() {
+  const { host, roster, code } = room
+  dialog(
+    'Lobby',
+    `
+  <div class="invite">
+   <button id="number" aria-label="Copia codice"><small>Codice squadra</small><b>${code}</b>${icon('e1ca')}</button>
+   <button id="link">${icon('e2e2')} Copia link</button>
+  </div>
+  <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small>Neo Tokyo · 3 vite</small></div>
+  <div class="meta"><h3>Piloti &nbsp; ${roster.length}/8</h3>${host ? '<button id="bot">' + icon('e762') + ' Aggiungi bot</button>' : ''}</div>
+  <div class="roster">${roster
+    .map(
+      (
+        p,
+        i,
+      ) => `<div>${avatar(p.color)}<b>${p.name}</b>${p.id === room.id ? '<small>Tu</small>' : ''}
+   ${p.id === 'host' ? '<span class="host">' + icon('e614') + ' Host</span>' : p.bot ? '<small>Bot</small>' : ''}
+   ${host && i ? '<button class="remove" data-index="' + i + '" aria-label="Rimuovi ' + p.name + '">' + icon('e4f6') + '</button>' : ''}</div>`,
+    )
+    .join('')}</div>
+  ${host ? primary('Avvia partita') : '<p>In attesa che l’host avvii la partita…</p>'}
+  <button class="line" id="exit">${icon('e42a')} ${host ? 'Chiudi' : 'Lascia'} lobby</button>`,
+    confirmLeave,
+    'lobby',
+  )
+  $('number').onclick = () => copy(code)
+  $('link').onclick = () =>
+    copy(location.origin + location.pathname + '?lobby=' + code)
+  $('exit').onclick = confirmLeave
+  if (host) {
+    $('bot').disabled = roster.length === 8
+    $('bot').onclick = () => {
+      addBot(roster)
+      room.sync()
+    }
+    modal.querySelectorAll('.remove').forEach(
+      (button) =>
+        (button.onclick = () => {
+          const i = Number(button.dataset.index)
+          if (roster[i].bot) {
+            roster.splice(i, 1)
+            room.sync()
+          } else room.remove(roster[i].id, true)
+        }),
+    )
+    $('go').onclick = () => {
+      if (roster.length < 2) {
+        notice('Invita un pilota o aggiungi un bot.')
+        return
+      }
+      room.phase = 'game'
+      room.broadcast({ type: 'start', roster })
+      start(roster)
+    }
+  }
+}
+function practice() {
+  const roster = []
+  addPilot(roster, 'host', profile.name, profile.color)
+  for (let i = 0; i < 5; i++) addBot(roster)
+  start(roster)
+}
+function start(roster) {
+  close()
+  clearInvite()
+  game = match({
+    room,
+    id: room?.id || 'host',
+    roster,
+    quality: profile.quality,
+    onEnd: results,
+    notice,
+  })
+}
+function results(list) {
+  game?.stop()
+  game = null
+  const won = list[0].lives && list[0].id === (room?.id || 'host')
+  dialog(
+    !list[0].lives ? 'Pareggio' : won ? 'Vittoria!' : 'Fine gara',
+    `
+ <div class="meta"><small>Pilota</small><small>Colpi &nbsp; / &nbsp; Vite</small></div>
+ <div class="roster">${list.map((p) => '<div>' + avatar(p.color) + '<b>' + p.name + '</b>' + (p.lives ? icon('e614') : '') + '<span class="stats">' + p.kills + ' &nbsp; / &nbsp; ' + p.lives + '</span></div>').join('')}</div>
+ ${!room ? primary('Riprova') : room.host ? primary('Torna alla lobby') : '<p>Attendi il ritorno alla lobby…</p>'}
+ <button id="exit" class="line">${room?.host ? 'Chiudi lobby' : 'Menu principale'}</button>`,
+    null,
+  )
+  if ($('go'))
+    $('go').onclick = () => {
+      if (!room) practice()
+      else {
+        room.phase = 'lobby'
+        room.sync()
+      }
+    }
+  $('exit').onclick = () => leave()
+}
+$('profile').onclick = () => options(true)
+$('settings').onclick = settings
+$('help').onclick = help
+$('practice').onclick = practice
+$('create').onclick = () =>
+  createRoom(true, String(100000 + Math.floor(Math.random() * 900000)))
+$('join').onclick = () => options()
+$('pause').onclick = () => {
+  if (!game) return
+  game.pause(true)
+  const resume = () => {
+    close()
+    game.pause(false)
+  }
+  dialog(
+    room ? 'Menu di gara' : 'Pausa',
+    `
+ <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}Sterza con A e D o con le frecce. Usa Spazio per il turbo.</p>
+ ${primary('Riprendi')}
+ ${room ? '' : '<button id="restart" class="line">Ricomincia</button>'}
+ <button id="exit" class="line">${room?.host ? 'Esci e chiudi la lobby' : 'Torna al menu'}</button>`,
+    resume,
+  )
+  $('go').onclick = resume
+  if ($('restart'))
+    $('restart').onclick = () => {
+      game.stop()
+      practice()
+    }
+  $('exit').onclick = () => leave()
+}
+window.addEventListener('pagehide', () => room?.close())
+const invite = new URLSearchParams(location.search).get('lobby')
+if (/^\d{6}$/.test(invite)) options(false, invite)
