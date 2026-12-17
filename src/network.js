@@ -1,10 +1,11 @@
 import Peer from 'peerjs'
-import { addPilot, clean, COLORS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v1-' + code
+import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
+const channelName = (code) => 'neonrush-moto-v2-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
   turn: Math.sign(Number(m.turn)) || 0,
+  throttle: !!m.throttle,
   boost: !!m.boost,
   brake: !!m.brake,
 })
@@ -137,7 +138,7 @@ export class Room {
   }
   accept(id, msg, send, connection) {
     if (this.closed) return
-    if (this.phase !== 'lobby' || this.roster.length >= 8) {
+    if (this.phase !== 'lobby' || this.roster.length >= MAX_PLAYERS) {
       send({
         type: 'exit',
         reason:
@@ -185,7 +186,7 @@ export class Room {
       const roster = msg.type === 'end' ? msg.data : msg.roster
       if (
         !Array.isArray(roster) ||
-        roster.length > 8 ||
+        roster.length > MAX_PLAYERS ||
         !roster.every(
           (p) =>
             p &&

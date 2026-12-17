@@ -100,6 +100,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
   $('game').hidden = false
   $('home').hidden = true
   $('feed').textContent = ''
+  $('tip').textContent = ''
   $('banner').textContent = ''
   $('hud').style.setProperty('--tone', COLORS[local.color])
   $('radar').hidden = !!document.querySelector('.fallback')
@@ -113,12 +114,14 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
         '</span><b>3</b></div>',
     )
     .join('')
+  $('score').classList.toggle('many', s.riders.length > 10)
   const control = () => {
     const has = (...ks) => ks.some((k) => keys.has(k))
     const input = {
       turn:
         Number(has('ArrowRight', 'KeyD')) - Number(has('ArrowLeft', 'KeyA')),
-      boost: has('Space', 'ArrowUp', 'KeyW'),
+      throttle: has('ArrowUp', 'KeyW'),
+      boost: has('KeyE', 'MouseLeft'),
       brake: has('ArrowDown', 'KeyS'),
     }
     if (!host) room.send({ type: 'input', ...input })
@@ -137,7 +140,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
         'ArrowRight',
         'ArrowDown',
         'ArrowUp',
-        'Space',
+        'KeyE',
         'KeyA',
         'KeyW',
         'KeyS',
@@ -163,6 +166,26 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
   window.addEventListener('keydown', press, opts)
   window.addEventListener('keyup', release, opts)
   window.addEventListener('blur', clear, opts)
+  $('scene').addEventListener(
+    'pointerdown',
+    (e) => {
+      if (
+        e.pointerType !== 'mouse' ||
+        e.button !== 0 ||
+        document.querySelector('dialog[open]')
+      )
+        return
+      $('scene').setPointerCapture(e.pointerId)
+      keys.add('MouseLeft')
+      control()
+    },
+    opts,
+  )
+  $('scene').addEventListener(
+    'lostpointercapture',
+    () => release({ code: 'MouseLeft' }),
+    opts,
+  )
   for (const button of document.querySelectorAll('[data-key]')) {
     button.addEventListener(
       'pointerdown',
@@ -180,20 +203,21 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
     )
   }
   clear()
+  const round = (v) => Math.round(v * 1000) / 1000
   function snapshot() {
     return {
-      t: s.t,
-      events: s.events,
+      t: round(s.t),
+      events: s.events.filter((e) => s.t - e.t < 0.65),
       r: s.riders.map((p) => [
-        p.x,
-        p.z,
-        p.a,
-        p.speed,
+        round(p.x),
+        round(p.z),
+        round(p.a),
+        round(p.speed),
         p.turn,
         p.boost,
-        p.energy,
-        p.shield,
-        p.wait,
+        round(p.energy),
+        round(p.shield),
+        round(p.wait),
         p.life,
         p.lives,
         p.kills,
@@ -250,7 +274,8 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
         lives,
         kills,
       })
-      if (lives && !wait && s.t >= 0) p.trail.push({ x, z, life, t: s.t })
+      if (lives && !wait && s.t >= 0 && speed > 0)
+        p.trail.push({ x, z, life, t: s.t })
       while (
         p.trail.length > 215 ||
         (p.trail.length && p.trail[0].t < s.t - LIFE)
@@ -281,7 +306,8 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       tone(160, 0.64, e.who === id ? 0.31 : 0.07, 'sawtooth', 22)
       $('feed').textContent =
         q === p
-          ? p.name + ' ha urtato il bordo'
+          ? p.name +
+            (e.wall ? ' ha urtato il bordo' : ' ha incrociato la propria scia')
           : q.name + ' ha colpito ' + p.name
     }
     if (!s.events.length) $('feed').textContent = ''
@@ -290,6 +316,10 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       tone(second ? 420 : 890, 0.24, 0.21)
       prevSecond = second
     }
+    $('tip').textContent =
+      local.speed === 0 && local.lives && !local.wait && s.t >= 0
+        ? 'W / ↑   ·   ACCELERA'
+        : ''
     $('banner').textContent =
       s.t < 0
         ? second

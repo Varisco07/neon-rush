@@ -1,7 +1,16 @@
 import './style.css'
 import './overlay.css'
-import { COLORS, HUES, BOT_NAMES, clean, addPilot } from './sim.js'
+import {
+  COLORS,
+  HUES,
+  COLOR_NAMES,
+  MAX_PLAYERS,
+  BOT_NAMES,
+  clean,
+  addPilot,
+} from './sim.js'
 import { Room } from './network.js'
+import { garage } from './world.js'
 import { match } from './play.js'
 import { setupAudio, setVolume } from './audio.js'
 
@@ -13,7 +22,13 @@ try {
   Object.assign(profile, JSON.parse(localStorage.getItem('neon-rush-profile')))
 } catch {}
 profile.name = clean(profile.name)
-const tint = (c) => '--tone:' + COLORS[c] + ';--hue:' + HUES[c] + 'deg'
+const tint = (c) =>
+  '--tone:' +
+  COLORS[c] +
+  ';--hue:' +
+  HUES[c] +
+  'deg;--saturation:' +
+  (c === 19 ? 0 : 1)
 const avatar = (c) =>
   '<span class="avatar" style="' +
   tint(c) +
@@ -89,14 +104,16 @@ function primary(text, id = 'go', type = 'primary') {
 }
 function options(edit = false, code = '') {
   const joining = !edit
-  let c = profile.color
+  let c = profile.color,
+    preview
   dialog(
     edit ? 'Il tuo pilota' : 'Entra in lobby',
     `
+ ${edit ? '<div id="garage" aria-label="Anteprima 3D del pilota e della moto"></div><small class="rotateHint">Trascina per ruotare</small>' : ''}
  <form id="form">
   ${joining ? '<label>Codice squadra<input inputmode="numeric" id="code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label>' : ''}
   <label>Nome pilota<input id="name" maxlength="14" required autocomplete="nickname"></label>
-  <div class="colors"><small>Colore preferito</small><div class="swatches">${COLORS.map((value, i) => '<button aria-label="' + ['Ciano', 'Rosa', 'Arancio', 'Verde', 'Viola', 'Rosso', 'Blu', 'Giallo'][i] + '" type="button" style="--c:' + value + '"></button>').join('')}</div></div>
+  <div class="colors"><small>Colore preferito</small><div class="swatches">${COLORS.map((value, i) => '<button aria-label="' + COLOR_NAMES[i] + '" type="button" style="--c:' + value + '"></button>').join('')}</div></div>
   ${primary(edit ? 'Salva' : 'Entra')}
  </form>`,
     () => {
@@ -104,9 +121,19 @@ function options(edit = false, code = '') {
       close()
     },
   )
+  if (edit) {
+    try {
+      preview = garage($('garage'), COLORS[c])
+      modal.addEventListener('close', () => preview.dispose(), { once: true })
+    } catch {
+      $('garage').hidden = true
+      modal.querySelector('.rotateHint').hidden = true
+    }
+  }
   const choices = [...modal.querySelectorAll('.swatches button')]
   const select = (i) => {
     c = i
+    preview?.paint(COLORS[c])
     choices.forEach((b, j) => b.setAttribute('aria-pressed', j === i))
   }
   choices.forEach((b, i) => (b.onclick = () => select(i)))
@@ -166,12 +193,13 @@ function help() {
   dialog(
     'Come si gioca',
     `
- <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. La tua scia dura 10 secondi e per te è innocua.</p>
- <p>Hai <strong>3 vite</strong>. Evita le scie rivali e il bordo rosa. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
+ <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Ogni scia dura 10 secondi.</p>
+ <p>Hai <strong>3 vite</strong>. Evita tutte le scie, compresa la tua, e il bordo rosa. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
+ <div class="keys">Accelera <span><kbd>W</kbd> o <kbd>↑</kbd></span></div>
  <div class="keys">Sterza <span><kbd>A</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>→</kbd></span></div>
- <div class="keys">Turbo <span><kbd>Spazio</kbd> o <kbd>↑</kbd></span></div>
+ <div class="keys">Turbo <span><kbd>E</kbd> o <kbd>Clic sinistro</kbd></span></div>
  <div class="keys">Frena <span><kbd>S</kbd> o <kbd>↓</kbd></span></div>
- <p>La moto accelera da sola. Su telefono tieni premute le frecce o il fulmine per il turbo.</p>
+ <p>Su telefono tieni premuto GAS per accelerare. Usa le frecce per sterzare e il fulmine per il turbo.</p>
  ${primary('Ho capito')}`,
   )
   $('go').onclick = close
@@ -258,7 +286,7 @@ function lobby() {
    <button id="link">${icon('e2e2')} Copia link</button>
   </div>
   <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small>Neo Tokyo · 3 vite</small></div>
-  <div class="meta"><h3>Piloti &nbsp; ${roster.length}/8</h3>${host ? '<button id="bot">' + icon('e762') + ' Aggiungi bot</button>' : ''}</div>
+  <div class="meta"><h3>Piloti &nbsp; ${roster.length}/${MAX_PLAYERS}</h3>${host ? '<button id="bot">' + icon('e762') + ' Aggiungi bot</button>' : ''}</div>
   <div class="roster">${roster
     .map(
       (
@@ -279,7 +307,7 @@ function lobby() {
     copy(location.origin + location.pathname + '?lobby=' + code)
   $('exit').onclick = confirmLeave
   if (host) {
-    $('bot').disabled = roster.length === 8
+    $('bot').disabled = roster.length === MAX_PLAYERS
     $('bot').onclick = () => {
       addBot(roster)
       room.sync()
@@ -363,7 +391,7 @@ $('pause').onclick = () => {
   dialog(
     room ? 'Menu di gara' : 'Pausa',
     `
- <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}Sterza con A e D o con le frecce. Usa Spazio per il turbo.</p>
+ <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}W per accelerare, A e D per sterzare, S per frenare. Per il turbo tieni premuto E o il tasto sinistro del mouse.</p>
  ${primary('Riprendi')}
  ${room ? '' : '<button id="restart" class="line">Ricomincia</button>'}
  <button id="exit" class="line">${room?.host ? 'Esci e chiudi la lobby' : 'Torna al menu'}</button>`,

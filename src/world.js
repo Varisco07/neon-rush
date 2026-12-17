@@ -1,6 +1,11 @@
 import * as T from 'three'
-import { bike } from './bike.js'
+import { bike, loadWeave } from './bike.js'
 import { SIZE, COLORS, LIFE } from './sim.js'
+const sky = new T.TextureLoader().load('./art/sky.webp')
+sky.colorSpace = T.SRGBColorSpace
+sky.wrapS = T.MirroredRepeatWrapping
+sky.repeat.x = 4
+const weave = loadWeave()
 
 function texture(w, h, draw) {
   const c = document.createElement('canvas')
@@ -13,9 +18,6 @@ function texture(w, h, draw) {
 }
 const TAU = Math.PI * 2
 function city(scene, sky, glow) {
-  sky.colorSpace = T.SRGBColorSpace
-  sky.wrapS = T.MirroredRepeatWrapping
-  sky.repeat.x = 4
   const bg = new T.Mesh(
     new T.CylinderGeometry(630, 630, 420, 120, 1, true),
     new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }),
@@ -127,7 +129,7 @@ function city(scene, sky, glow) {
   }
 }
 // A ribbon has an illuminated edge, a translucent wall and a wide ground reflection.
-function trail(scene, color) {
+function trail(scene, color, crowded) {
   const g = new T.BufferGeometry(),
     positions = new Float32Array(220 * 8 * 3),
     values = new Float32Array(220 * 8)
@@ -167,8 +169,18 @@ function trail(scene, color) {
       const pt = i === pts.length ? p : pts[i]
       if (pt === p && (!p.lives || p.wait)) break
       const age = pt === p ? 0 : time - pt.t
+      const wheelFade =
+        p.local && pt.life === p.life
+          ? T.MathUtils.smoothstep(
+              Math.hypot(p.x - pt.x, p.z - pt.z),
+              1.66,
+              3.18,
+            )
+          : 1
       const f =
-        Math.max(0, Math.min(1, (LIFE - age) * 0.8)) * (p.local ? 0.7 : 1)
+        Math.max(0, Math.min(1, (LIFE - age) * 0.8)) *
+        (p.local ? 0.9 : crowded ? 0.76 : 1) *
+        wheelFade
       const angle = previous
         ? Math.atan2(pt.x - previous.x, previous.z - pt.z)
         : p.a
@@ -187,7 +199,7 @@ function trail(scene, color) {
       attr.setXYZ(k, pt.x - dx, 0.036, pt.z - dz)
       attr.setXYZ(k + 1, pt.x, 0.055, pt.z)
       attr.setXYZ(k + 2, pt.x + dx, 0.036, pt.z + dz)
-      const height = p.local ? 0.88 : 1.72
+      const height = p.local ? 0.54 : 1.72
       attr.setXYZ(k + 3, pt.x, 0.06, pt.z)
       attr.setXYZ(k + 4, pt.x, height * 0.52, pt.z)
       attr.setXYZ(k + 5, pt.x, height * 0.91, pt.z)
@@ -210,15 +222,7 @@ export function createWorld(parent, quality) {
     camera = new T.PerspectiveCamera(67, 1, 0.1, 1100)
   scene.background = new T.Color(0x04081b)
   scene.fog = new T.FogExp2(0x32366d, 0.0036)
-  const glow = texture(96, 96, (ctx) => {
-    const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48)
-    g.addColorStop(0, '#fff')
-    g.addColorStop(0.24, '#ffffff8a')
-    g.addColorStop(1, '#ffffff00')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 96, 96)
-  })
-  const sky = new T.TextureLoader().load('./art/sky.webp')
+  const glow = createGlow()
   city(scene, sky, glow)
   const racers = new Map(),
     bursts = []
@@ -253,7 +257,9 @@ export function createWorld(parent, quality) {
       g,
       new T.PointsMaterial({
         color: c,
-        size: 0.52,
+        size: 0.68,
+        map: glow,
+        depthWrite: false,
         transparent: true,
         blending: T.AdditiveBlending,
       }),
@@ -281,22 +287,38 @@ export function createWorld(parent, quality) {
       life = me.life
     }
     yaw += (me.a - yaw) * (1 - Math.exp(-dt * 9))
-    const sx = Math.sin(yaw),
-      cz = Math.cos(yaw)
-    const d = innerWidth < innerHeight ? 11.8 : 8.6
+    const portrait = innerWidth < innerHeight
+    const reveal = T.MathUtils.smootherstep(-s.t, 0.28, 3)
+    const phase = T.MathUtils.smoothstep(-s.t, 0.38, 3)
+    // The fly-around settles into the chase view before the controls unlock.
+    const orbit = yaw + phase * 2.51
+    const sx = Math.sin(orbit),
+      cz = Math.cos(orbit)
+    const d = T.MathUtils.lerp(
+      portrait ? 9.8 : 6.96,
+      portrait ? 7.4 : 5.48,
+      reveal,
+    )
+    const offset = (portrait ? 0.79 : 1.98) * (1 - phase)
     shake *= Math.exp(-dt * 5)
     camera.position.set(
-      me.x - sx * d + shake * Math.random(),
-      4.95 + shake * Math.random(),
-      me.z + cz * d,
+      me.x - sx * d + cz * offset + shake * Math.random(),
+      T.MathUtils.lerp(3.88, 1.61, reveal) + shake * Math.random(),
+      me.z + cz * d + sx * offset,
     )
-    camera.lookAt(me.x + sx * 7, 1.32, me.z - cz * 7)
-    camera.fov += ((me.boost ? 80 : 65) - camera.fov) * (1 - Math.exp(-dt * 5))
+    const look = (1 - phase) * (portrait ? 6.6 : 5.2)
+    camera.lookAt(
+      me.x + sx * look + cz * offset * 0.11,
+      1.53 - 0.11 * reveal,
+      me.z - cz * look + sx * offset * 0.11,
+    )
+    camera.fov += ((me.boost ? 75 : 63) - camera.fov) * (1 - Math.exp(-dt * 5))
+    camera.fov = T.MathUtils.lerp(camera.fov, portrait ? 63 : 44, reveal)
     camera.updateProjectionMatrix()
     for (const p of s.riders) {
       if (!racers.has(p.id)) {
         const c = COLORS[p.color],
-          model = bike(c, glow)
+          model = bike(c, glow, sky, weave, p.id === id)
         scene.add(model)
         const label = texture(512, 80, (ctx) => {
           ctx.font = 'bold 54px Rajdhani,sans-serif'
@@ -311,18 +333,22 @@ export function createWorld(parent, quality) {
           new T.SpriteMaterial({ map: label, depthWrite: false }),
         )
         scene.add(plate)
-        racers.set(p.id, { model, ribbon: trail(scene, c), plate })
+        racers.set(p.id, {
+          model,
+          ribbon: trail(scene, c, s.riders.length > 10),
+          plate,
+        })
       }
       const { model, ribbon, plate } = racers.get(p.id)
       model.visible =
         p.lives > 0 && !p.wait && (!p.shield || Math.floor(s.t * 9) % 3 !== 0)
       model.position.set(p.x, 0, p.z)
-      model.rotation.order = 'YXZ'
       model.rotation.y = -p.a
-      model.rotation.z +=
-        (-p.turn * 0.48 - model.rotation.z) * (1 - Math.exp(-dt * 8))
+      const distance = model.position.distanceTo(camera.position)
+      if (model.visible) model.update(p, dt, distance)
       ribbon({ ...p, local: p.id === id }, s.t)
-      plate.visible = p.id !== id && model.visible
+      plate.visible =
+        p.id !== id && model.visible && (s.riders.length < 11 || distance < 96)
       plate.position.set(p.x, 3.55, p.z)
       const scale = Math.max(
         6,
@@ -357,8 +383,79 @@ export function createWorld(parent, quality) {
       o.material?.map?.dispose()
       o.material?.dispose()
     })
+    weave.dispose()
     renderer.dispose()
     renderer.domElement.remove()
   }
   return { draw, dispose, explode }
+}
+
+function createGlow() {
+  const glow = texture(96, 96, (ctx) => {
+    const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48)
+    g.addColorStop(0, '#fff')
+    g.addColorStop(0.24, '#ffffff8a')
+    g.addColorStop(1, '#ffffff00')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 96, 96)
+  })
+  return glow
+}
+
+// Inspect the same model and shader used by the player's chase camera.
+export function garage(parent, color) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(33, 1, 0.1, 80)
+  const glow = createGlow()
+  const model = bike(color, glow, sky, weave, true)
+  scene.add(model)
+  parent.replaceChildren(renderer.domElement)
+  camera.position.set(0, 2, 6.1)
+  camera.lookAt(0, 1.31, 0)
+  model.rotation.y = 2.23
+  const draw = () => renderer.render(scene, camera)
+  function resize() {
+    const w = parent.clientWidth,
+      h = parent.clientHeight
+    if (!w || !h) return
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(2, Math.max(1.5, window.devicePixelRatio)))
+    renderer.setSize(w, h)
+    draw()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(parent)
+  let x
+  parent.onpointerdown = (e) => {
+    parent.setPointerCapture(e.pointerId)
+    x = e.clientX
+  }
+  parent.onpointermove = (e) => {
+    if (x == null) return
+    model.rotation.y += (e.clientX - x) * 0.014
+    x = e.clientX
+    draw()
+  }
+  parent.onlostpointercapture = () => {
+    x = null
+  }
+  resize()
+  return {
+    paint(c) {
+      model.paint(c)
+      draw()
+    },
+    dispose() {
+      observer.disconnect()
+      scene.traverse((o) => {
+        o.geometry?.dispose()
+        o.material?.dispose()
+      })
+      glow.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+    },
+  }
 }
