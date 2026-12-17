@@ -21,8 +21,8 @@ test('Opponent crossing a trail loses one life and respawns with temporary prote
   const game = match(),
     [p, q] = game.riders
   q.trail = [
-    { x: -3, z: 94, t: 0, life: 0 },
-    { x: 3, z: 94, t: 0, life: 0 },
+    { x: -3, z: 160, t: 0, life: 0 },
+    { x: 3, z: 160, t: 0, life: 0 },
   ]
   step(game, {})
   assert.equal(p.lives, 2)
@@ -31,7 +31,7 @@ test('Opponent crossing a trail loses one life and respawns with temporary prote
   assert.equal(game.events.length, 1)
   for (let i = 0; i < 160; i++) step(game, {})
   assert.equal(p.lives, 2)
-  assert.ok(p.shield > 0)
+  assert.ok(p.grace > 0)
   assert.equal(p.wait, 0)
   assert.equal(p.life, 1)
 })
@@ -39,8 +39,8 @@ test('Expired points and gaps after a respawn are safe', () => {
   const game = match(),
     [p, q] = game.riders
   const line = [
-    { x: -3, z: 94, t: 0, life: 0 },
-    { x: 3, z: 94, t: 0, life: 0 },
+    { x: -3, z: 160, t: 0, life: 0 },
+    { x: 3, z: 160, t: 0, life: 0 },
   ]
   p.trail = []
   q.trail = [
@@ -65,16 +65,6 @@ test('Third crash eliminates the rider and ends the match', () => {
   step(game, {})
   assert.equal(game.t, time)
 })
-test('Turbo consumes energy, then recharges', () => {
-  const game = match(),
-    [p] = game.riders
-  for (let i = 0; i < 0.7 / STEP; i++) step(game, { one: { boost: true } })
-  assert.ok(p.speed > 45)
-  const low = p.energy
-  assert.ok(low < 1)
-  step(game, {})
-  assert.ok(p.energy > low)
-})
 test('No self damage while launching, braking or parked on the trail tip', () => {
   const game = match(),
     p = game.riders[0]
@@ -83,7 +73,8 @@ test('No self damage while launching, braking or parked on the trail tip', () =>
   assert.equal(p.trail.length, 0)
   for (let i = 0; i < 110; i++) step(game, { one: { throttle: true } })
   assert.ok(p.speed > 30 && p.speed <= 31)
-  assert.equal(p.energy, 1)
+  assert.equal(p.energy, 100)
+  assert.equal(p.boost, false)
   for (let i = 0; i < 180; i++) step(game, { one: { brake: true } })
   assert.equal(p.speed, 0)
   assert.equal(p.lives, 3)
@@ -91,6 +82,8 @@ test('No self damage while launching, braking or parked on the trail tip', () =>
 test('Steering a complete circle across the own trail costs a life, not a kill', () => {
   const game = match(),
     p = game.riders[0]
+  p.x = 86
+  p.z = 15
   for (let i = 0; i < 40; i++) step(game, { one: { throttle: true } })
   for (let i = 0; i < 185; i++) step(game, { one: { throttle: true, turn: 1 } })
   assert.equal(p.lives, 2)

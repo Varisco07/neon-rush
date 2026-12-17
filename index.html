@@ -74,8 +74,9 @@
         <canvas id="radar" width="360" height="360"></canvas>
         <div id="speed">
           <strong></strong> KM/H
-          <div><em></em></div>
-          <small>Turbo</small>
+          <div><em id="charge"></em></div>
+          <small id="energyName"></small
+          ><span id="useKey" hidden>E / Clic sinistro</span>
         </div>
         <div id="banner"></div>
         <div id="feed"></div>
@@ -88,7 +89,9 @@
             <i>&#xe13a;</i>
           </button>
           <button data-key="KeyW" aria-label="Accelera">GAS</button>
-          <button data-key="KeyE" aria-label="Turbo"><i>&#xe2de;</i></button>
+          <button data-key="KeyE" id="activate" aria-label="Usa energia">
+            <i>&#xe2de;</i>
+          </button>
         </div>
       </div>
     </div>

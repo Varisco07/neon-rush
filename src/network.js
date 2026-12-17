@@ -1,12 +1,12 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v2-' + code
+const channelName = (code) => 'neonrush-moto-v3-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
   turn: Math.sign(Number(m.turn)) || 0,
   throttle: !!m.throttle,
-  boost: !!m.boost,
+  action: Number.isSafeInteger(m.action) && m.action > 0 ? m.action : 0,
   brake: !!m.brake,
 })
 

@@ -555,3 +555,66 @@ dialog .action {
   text-align: center;
   margin: 10px auto 18px;
 }
+.powerRule {
+  margin: 0.65em 0;
+  line-height: 1.35;
+  color: #cedaf0;
+}
+#speed em {
+  background: var(--energy);
+  box-shadow: 0 0 12px var(--energy);
+}
+#speed #energyName {
+  display: block;
+  color: var(--energy);
+  font-size: 15px;
+  letter-spacing: 1.5px;
+}
+#useKey {
+  display: block;
+  margin-top: 5px;
+  font: 700 13px var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#touch #activate {
+  color: var(--energy);
+  border-color: var(--energy);
+}
+#touch #activate:enabled {
+  box-shadow:
+    inset 0 0 14px color-mix(in srgb, var(--energy), transparent 40%),
+    0 0 15px #101f3880;
+}
+#touch #activate:active:enabled {
+  background: var(--energy);
+  color: #001529;
+}
+#touch #activate:disabled {
+  opacity: 0.42;
+}
+#radar {
+  width: clamp(158px, 17vw, 255px);
+}
+@media (pointer: coarse), (max-width: 750px) {
+  #speed #energyName {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  #useKey {
+    display: none;
+  }
+  #radar {
+    width: clamp(98px, 27vmin, 142px);
+  }
+  #speed {
+    min-width: 106px;
+  }
+  #speed,
+  #radar {
+    bottom: calc(7% + clamp(46px, min(18vw, 12svh), 80px));
+  }
+  .keys {
+    font-size: 14px;
+  }
+}

@@ -10,9 +10,9 @@
     <title>Neon Rush · Moto Battle Arena</title>
     <link rel="icon" href="./art/pilot.webp" />
     <link rel="preload" href="./art/rush.webp" as="image" />
-    <script type="module" crossorigin src="./assets/index-BCiypA6O.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/three-uo0qlQTm.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-D87bwyLM.css">
+    <script type="module" crossorigin src="./assets/index-L-FS0vGA.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-upb-axVd.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BoyZddrA.css">
   </head>
   <body>
     <div id="home">
@@ -77,8 +77,9 @@
         <canvas id="radar" width="360" height="360"></canvas>
         <div id="speed">
           <strong></strong> KM/H
-          <div><em></em></div>
-          <small>Turbo</small>
+          <div><em id="charge"></em></div>
+          <small id="energyName"></small
+          ><span id="useKey" hidden>E / Clic sinistro</span>
         </div>
         <div id="banner"></div>
         <div id="feed"></div>
@@ -91,7 +92,9 @@
             <i>&#xe13a;</i>
           </button>
           <button data-key="KeyW" aria-label="Accelera">GAS</button>
-          <button data-key="KeyE" aria-label="Turbo"><i>&#xe2de;</i></button>
+          <button data-key="KeyE" id="activate" aria-label="Usa energia">
+            <i>&#xe2de;</i>
+          </button>
         </div>
       </div>
     </div>

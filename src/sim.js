@@ -48,7 +48,15 @@ export const COLOR_NAMES = [
   'Bianco',
 ]
 
-export const SIZE = 158
+import { SIZE, solid, surface, STARTS, newPickups, PADS } from './map.js'
+import {
+  energyState,
+  refreshPickups,
+  collect,
+  updatePower,
+  moveVertical,
+} from './energy.js'
+export { SIZE }
 export const STEP = 1 / 60
 export const LIFE = 10
 export const BOT_NAMES = [
@@ -72,7 +80,7 @@ export const BOT_NAMES = [
   'Lux',
   'Axel',
 ]
-const TAU = Math.PI * 2
+
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export function clean(name) {
   return (
@@ -98,21 +106,15 @@ export function addPilot(roster, id, name, preferred, bot = false) {
 }
 export function newMatch(roster) {
   const riders = roster.map((p, i) => {
-    const a = (TAU * i) / roster.length
-    const radius = roster.length > 10 ? 121 : 95
     return {
       ...p,
-      x: Math.sin(a) * radius,
-      z: Math.cos(a) * radius,
-      a: -a + (roster.length > 6 ? 0.32 : 0),
+      ...STARTS[i],
+      ...energyState(),
       speed: 0,
       distance: 0,
       lives: 3,
       kills: 0,
       turn: 0,
-      boost: false,
-      energy: 1,
-      shield: 0,
       wait: 0,
       trail: [],
       life: 0,
@@ -125,15 +127,13 @@ export function newMatch(roster) {
     events: [],
     tick: 0,
     cells: new Map(),
+    pickups: newPickups(),
   }
 }
 function spawn(p, s) {
   let best = -1
-  for (let i = 0; i < 24; i++) {
-    const a = TAU * Math.random(),
-      r = 50 + Math.random() * 79
-    const option = { x: r * Math.sin(a), z: r * Math.cos(a) }
-    let score = SIZE - r
+  for (const option of STARTS) {
+    let score = 160 + Math.random() * 4
     for (const other of s.riders) {
       if (other !== p && other.lives && !other.wait)
         score = Math.min(score, dist(other, option))
@@ -141,7 +141,7 @@ function spawn(p, s) {
         score = Math.min(score, dist(option, other.trail[j]))
     }
     if (score > best) {
-      Object.assign(p, option, { a: -a })
+      Object.assign(p, option)
       best = score
     }
   }
@@ -149,24 +149,27 @@ function spawn(p, s) {
     speed: 0,
     distance: 0,
     turn: 0,
-    energy: 1,
-    shield: 1.75,
+    ...energyState(),
+    action: p.action,
+    grace: 1.75,
     wait: 0,
-    boost: false,
+    obstacle: null,
     life: p.life + 1,
-    empty: false,
+
     ai: null,
     goal: null,
   })
 }
 // The hit test uses the closest point of the segment, including the newest tip.
-function hit(x, z, a, b, r) {
+function hit(x, z, y, a, b, r) {
   const dx = b.x - a.x,
     dz = b.z - a.z
   const u = Math.max(
     0,
     Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)),
   )
+  const height = (a.y || 0) * (1 - u) + (b.y || 0) * u
+  if (y - height > 1.8 || height - y > 2.2) return false
   return (x - a.x - u * dx) ** 2 + (z - a.z - u * dz) ** 2 < r * r
 }
 // Spatial bins let a full grid of bikes and bots check nearby trail segments only.
@@ -186,16 +189,17 @@ function indexTrails(s) {
         z1 = cell(Math.max(a.z, b.z) + 2.4)
       for (let x = x0; x <= x1; x++)
         for (let z = z0; z <= z1; z++) {
-          const key = x * 64 + z
+          const key = x * 128 + z
           if (!s.cells.has(key)) s.cells.set(key, [])
           s.cells.get(key).push(owner, a, b)
         }
     }
   }
 }
-function danger(s, p, x, z, r = 1.28) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > SIZE - r) return 'wall'
-  const bucket = s.cells.get(cell(x) * 64 + cell(z))
+function danger(s, p, x, z, r = 1.28, y = p.y) {
+  const obstacle = solid(x, z, r)
+  if (obstacle) return obstacle
+  const bucket = s.cells.get(cell(x) * 128 + cell(z))
   if (!bucket) return
   for (let i = 0; i < bucket.length; i += 3) {
     const owner = bucket[i],
@@ -205,19 +209,25 @@ function danger(s, p, x, z, r = 1.28) {
     // instead of a timeout keeps a stopped bike from killing its own pilot.
     if (owner === p && b.life === p.life && p.distance - b.distance < 2.6)
       continue
-    if (hit(x, z, a, b, r)) return owner
+    if (hit(x, z, y, a, b, r)) return owner
   }
 }
 function autopilot(p, s) {
   if (!p.goal || p.goal.until < s.t) {
     const foes = s.riders.filter((q) => q !== p && q.lives && !q.wait)
     const target = foes[Math.floor(Math.random() * foes.length)]
+    const closest = s.pickups
+      .filter((e) => !e.until)
+      .map((e) => PADS[e.pad])
+      .sort((a, b) => dist(p, a) - dist(p, b))[0]
     const lead = target ? Math.random() * 43 : 0
     p.goal = {
       x: target ? target.x + Math.sin(target.a) * lead : 0,
       z: target ? target.z - Math.cos(target.a) * lead : 0,
       until: s.t + 0.6 + Math.random(),
     }
+    if (!p.power && closest && dist(p, closest) < 80)
+      p.goal = { ...closest, until: s.t + 0.8 }
   }
   let best = -Infinity,
     turn = 0
@@ -225,13 +235,19 @@ function autopilot(p, s) {
   for (const dir of [0, -0.55, 0.55, -1, 1]) {
     let x = p.x,
       z = p.z,
+      y = p.y,
       a = p.a,
       steps = 0
     for (; steps < 13; steps++) {
-      if (steps < 7) a += dir * 0.185
+      if (steps < 7) a += dir * (p.boost ? 0.088 : 0.19)
       x += Math.sin(a) * 2.65
       z -= Math.cos(a) * 2.65
-      if (danger(s, p, x, z, 2.4)) break
+      // Project each sample onto the road, so a climb looks different
+      // from running into a ramp side or a trail on a different level.
+      const next = surface(x, z, y).height
+      if (next > y + 0.65) break
+      y = Math.max(next, y - 0.92)
+      if (danger(s, p, x, z, 2.4, y)) break
     }
     const score =
       Math.cos(desired - a) * 2 +
@@ -243,13 +259,17 @@ function autopilot(p, s) {
       turn = dir
     }
   }
-  return { turn, throttle: true, boost: !turn && best > 10 && p.energy > 0.5 }
+  const risk = danger(s, p, p.x + Math.sin(p.a) * 11, p.z - Math.cos(p.a) * 11)
+  const use =
+    p.power === 'turbo' ? !turn && best > 10 : risk && typeof risk === 'object'
+  return { turn, throttle: true, action: use ? p.action + 1 : p.action }
 }
 export function step(s, inputs) {
   if (s.finished) return
   s.t += STEP
   s.tick++
   if (s.t < 0) return
+  refreshPickups(s)
   for (const p of s.riders) {
     while (p.trail.length && p.trail[0].t < s.t - LIFE) p.trail.shift()
     if (!p.lives) continue
@@ -258,17 +278,11 @@ export function step(s, inputs) {
       if (p.wait <= 0) spawn(p, s)
       continue
     }
-    p.shield = Math.max(0, p.shield - STEP)
     if (p.bot && (!p.ai || s.tick % 9 === p.color % 9)) p.ai = autopilot(p, s)
     const input = (p.bot ? p.ai : inputs[p.id]) || {}
     p.turn = Math.max(-1, Math.min(1, input.turn || 0))
-    p.boost = !input.brake && !!input.boost && p.energy > 0.01 && !p.empty
-    p.energy = Math.max(
-      0,
-      Math.min(1, p.energy + STEP * (p.boost ? -0.46 : 0.16)),
-    )
-    if (p.energy < 0.012) p.empty = true
-    if (p.energy > 0.32) p.empty = false
+    updatePower(p, input.action, STEP)
+    const from = surface(p.x, p.z, p.y)
     const target = input.brake ? 0 : p.boost ? 51 : input.throttle ? 31 : 0
     const rate = input.brake ? 0.17 : target ? 0.105 : 0.038
     p.speed += (target - p.speed) * rate
@@ -284,6 +298,7 @@ export function step(s, inputs) {
       p.trail.push({
         x: p.x,
         z: p.z,
+        y: p.y,
         t: s.t,
         life: p.life,
         distance: p.distance,
@@ -291,26 +306,44 @@ export function step(s, inputs) {
     p.distance += p.speed * STEP
     p.x += Math.sin(p.a) * p.speed * STEP
     p.z -= Math.cos(p.a) * p.speed * STEP
+    p.obstacle = moveVertical(p, from, STEP)
+    collect(p, s)
   }
   indexTrails(s)
   const crashes = []
   for (const p of s.riders) {
-    if (!p.lives || p.wait || p.shield > 0) continue
-    const source = danger(s, p, p.x, p.z)
-    if (source) crashes.push([p, source])
+    if (!p.lives || p.wait) continue
+    const source = p.obstacle || danger(s, p, p.x, p.z)
+    if (!source) {
+      p.blocked = null
+      continue
+    }
+    if (typeof source !== 'string') {
+      if (p.grace > 0 || p.blocked === source.id) continue
+      if (p.shield > 0) {
+        p.shield = 0
+        p.blocked = source.id
+        continue
+      }
+    }
+    crashes.push([p, source])
   }
   for (const [p, source] of crashes) {
     p.lives--
-    const wall = source === 'wall'
+    const wall = typeof source === 'string'
     if (!wall && source !== p) source.kills++
     p.wait = p.lives ? 2.45 : 0
     p.boost = false
+    p.power = null
+    p.energy = p.shield = 0
     s.events.push({
       id: s.tick + '-' + p.id,
       who: p.id,
       by: wall ? p.id : source.id,
       wall,
+      obstacle: wall ? source : null,
       x: p.x,
+      y: p.y,
       z: p.z,
       t: s.t,
     })
