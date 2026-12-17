@@ -4,7 +4,7 @@
 
 [Gioca su GitHub Pages](https://varisco07.github.io/neon-rush/)
 
-![Moto di Neon Rush nell’arena Neo Tokyo](public/art/rush.webp)
+![Moto di Neon Rush nell’arena Neo Tokyo](art/rush.webp)
 
 ## In pista
 
@@ -33,7 +33,7 @@ L’arena aperta misura 316 × 316 metri. L’host sorteggia la griglia di parte
 
 Dal via la moto avanza sempre ad almeno **90 km/h**. Tieni premuto **W** per raggiungere **225 km/h**. Rilascia l’acceleratore per tornare gradualmente alla velocità minima o premi **S** per rallentare più rapidamente.
 
-![Scudo, turbo e salto](public/art/energies.webp)
+![Scudo, turbo e salto](art/energies.webp)
 
 Il radar indica i tre punti energia. Passa nel cerchio per raccoglierne uno. **Puoi avere una sola energia per volta.** Finché la conservi o il suo effetto è attivo, le altre restano disponibili per gli avversari. Ogni punto ricompare altrove dopo 18–32 secondi.
 
@@ -56,6 +56,14 @@ Premi una volta **E** o fai **clic sinistro** per usare l’energia raccolta. Se
 Usa Node.js 22.12 o successivo. Esegui `npm ci` e poi `npm run dev`. Per avviare i test delle regole esegui `npm test`. Per la versione di produzione usa `npm run build` e `npm run preview`.
 
 GitHub Pages serve **main /docs**. Dopo aver modificato il codice rigenera e includi la cartella `docs` nel commit.
+
+## Aggiornamenti automatici
+
+Ogni build produce `docs/version.json` con un identificatore che dipende dalla pagina e dai file del gioco. Vite assegna nomi basati sul contenuto anche alle immagini e ai caratteri nella cartella `art`. Pubblica sempre tutta la cartella `docs` insieme.
+
+Il link normale e gli inviti verificano la versione all’apertura. Se la pagina è vecchia, il browser la ricarica una volta e ripristina l’indirizzo originale. Il menu principale controlla anche al ritorno nella scheda e ogni 90 secondi. Il gioco rimanda gli aggiornamenti mentre sei in gara, in lobby o in una finestra di dialogo. Se la verifica fallisce, prova comunque ad avviare la versione disponibile.
+
+Per simulare due pubblicazioni con la cache attiva, dopo `npm run build` esegui `node checks/updates.mjs` con Chromium di Playwright installato. Per usare un altro eseguibile di Chromium imposta `CHROMIUM_PATH`.
 
 ## Tecnologia
 

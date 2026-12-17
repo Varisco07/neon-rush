@@ -3,7 +3,7 @@ import { POWER, PADS } from './map.js'
 
 // The same transparent image supplies the world, minimap and touch control.
 export const symbols = new Image()
-symbols.src = './art/energies.webp'
+symbols.src = new URL('../art/energies.webp', import.meta.url).href
 export const cells = { shield: 0, turbo: 1, jump: 2 }
 export function energyStations(scene, glow) {
   const stations = {}

@@ -1,6 +1,7 @@
 import { rewards } from './results.js'
 import { COLORS, HUES } from './sim.js'
 
+const helmet = new URL('../art/pilot.webp', import.meta.url).href
 const icon = (code) => '<i aria-hidden="true">&#x' + code + ';</i>'
 const number = (n) => n.toLocaleString('it-IT')
 const clock = (seconds) =>
@@ -33,7 +34,7 @@ function podium(list, draw) {
       (p, i) =>
         `<div class="step medal${p.rank}" style="--tone:${COLORS[p.color]};--hue:${HUES[p.color]}deg;--saturation:${p.color === 19 ? 0 : 1}">
       ${!draw && !i ? icon('e614') : ''}
-      <img alt="" src="./art/pilot.webp">
+      <img alt="" src="${helmet}">
       <b>${p.name}</b>
       <span>${p.rank}°</span>
     </div>`,

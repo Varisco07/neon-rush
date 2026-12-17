@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
+import { updates } from './build/updates.js'
 export default defineConfig({
   base: './',
+  plugins: [updates()],
   build: {
     outDir: 'docs',
     chunkSizeWarningLimit: 700,

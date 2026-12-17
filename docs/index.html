@@ -8,19 +8,23 @@
     />
     <meta name="theme-color" content="#030817" />
     <title>Neon Rush · Moto Battle Arena</title>
-    <link rel="icon" href="./art/pilot.webp" />
-    <link rel="preload" href="./art/rush.webp" as="image" />
-    <script type="module" crossorigin src="./assets/index-CwgJWwtK.js"></script>
+    <link rel="icon" href="./assets/pilot-DBQ-DEbd.webp" />
+    <template id="bundles"><link rel="preload" href="./assets/rush-W3_krwpi.webp" as="image" />
+    <script type="module" crossorigin src="./assets/index-CMw7Y7p-.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three-uUQScPuR.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-C_v4c_Xg.css">
-  </head>
+    <link rel="stylesheet" crossorigin href="./assets/index-BndGHK5C.css">
+  </template>
+          <style id="startup">body{margin:0;background:#030713}body>div{visibility:hidden}
+          #loading{position:fixed;inset:0;display:grid;place-items:center;color:#23f4ff;font:italic 900 22px system-ui;letter-spacing:3px}
+          #loading button{background:#102139;color:white;border:1px solid #23f4ff;padding:16px;cursor:pointer}</style>
+        </head>
   <body>
     <div id="home">
       <div id="art"></div>
       <div class="shade"></div>
       <header>
         <button id="profile" aria-label="Modifica pilota">
-          <span class="avatar"><img src="./art/pilot.webp" alt="" /></span>
+          <span class="avatar"><img src="./assets/pilot-DBQ-DEbd.webp" alt="" /></span>
           <span class="identity"
             ><small>Pilota</small><strong id="nick"></strong
           ></span>
@@ -100,5 +104,82 @@
     </div>
     <dialog id="modal"></dialog>
     <div id="toast" role="status"></div>
-  </body>
+  <section id="loading" role="status">NEON RUSH</section>
+          <script type="module">(async function launch(version) {
+	const page = new URL(location.href);
+	const marker = /[?&]_nr=\d+$/;
+	const retry = marker.test(page.search);
+	if (retry) {
+		page.search = page.search.replace(marker, "");
+		history.replaceState(history.state, "", page);
+	}
+	function refresh() {
+		const next = new URL(location.href);
+		next.search += (next.search ? "&" : "?") + "_nr=" + Date.now();
+		location.replace(next);
+	}
+	let pending = false;
+	let checked = 0;
+	let newer = false;
+	function menu() {
+		return !document.hidden && document.getElementById("home").hidden === false && !document.querySelector("dialog[open]");
+	}
+	async function check(initial = false) {
+		if (pending || !initial && !menu()) return false;
+		pending = true;
+		checked = Date.now();
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 4e3);
+		try {
+			const response = await fetch("./version.json?t=" + checked, {
+				cache: "no-store",
+				signal: controller.signal
+			});
+			if (!response.ok) return false;
+			const { build } = await response.json();
+			newer = /^[a-f0-9]{16}$/.test(build) && build !== version;
+			if (newer && (initial ? !retry : menu())) {
+				refresh();
+				return true;
+			}
+		} catch {} finally {
+			clearTimeout(timeout);
+			pending = false;
+		}
+		return false;
+	}
+	if (await check(true)) return;
+	const splash = document.getElementById("loading");
+	const template = document.getElementById("bundles");
+	const entry = template.content.querySelector("script");
+	entry.remove();
+	const css = template.content.querySelector("link[rel=stylesheet]");
+	const styled = new Promise((resolve, reject) => {
+		css.onload = resolve;
+		css.onerror = reject;
+	});
+	document.head.append(template.content);
+	template.remove();
+	try {
+		await Promise.all([styled, import(entry.src)]);
+		splash.remove();
+		document.getElementById("startup").remove();
+	} catch {
+		if (!retry && await check(true)) return;
+		const button = document.createElement("button");
+		button.textContent = "Caricamento non riuscito · Riprova";
+		button.onclick = refresh;
+		splash.replaceChildren(button);
+		return;
+	}
+	const resume = () => check();
+	window.addEventListener("pageshow", (e) => {
+		if (e.persisted) resume();
+	});
+	document.addEventListener("visibilitychange", resume);
+	document.addEventListener("close", () => {
+		if (newer || Date.now() - checked > 6e4) resume();
+	}, true);
+	setInterval(resume, 9e4);
+})('0bc8df47422dec23')</script></body>
 </html>

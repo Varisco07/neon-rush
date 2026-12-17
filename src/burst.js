@@ -173,7 +173,9 @@ function debris(geometry, count, shards) {
 }
 
 export function explosions(scene, glow, quality) {
-  const plasma = new T.TextureLoader().load('./art/plasma.webp')
+  const plasma = new T.TextureLoader().load(
+    new URL('../art/plasma.webp', import.meta.url).href,
+  )
   const quad = new T.PlaneGeometry()
   const sparks = debris(quad, quality === 'low' ? 65 : 154, false)
   const shards = debris(

@@ -33,10 +33,13 @@ const tint = (c) =>
   HUES[c] +
   'deg;--saturation:' +
   (c === 19 ? 0 : 1)
+const helmet = new URL('../art/pilot.webp', import.meta.url).href
 const avatar = (c) =>
   '<span class="avatar" style="' +
   tint(c) +
-  '"><img alt="" src="./art/pilot.webp"></span>'
+  '"><img alt="" src="' +
+  helmet +
+  '"></span>'
 const icon = (code) => '<i aria-hidden="true">&#x' + code + ';</i>'
 let room, game, back, toastTimer, networkState
 function save() {

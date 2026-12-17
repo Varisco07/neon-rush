@@ -4,7 +4,9 @@ import { SIZE } from './map.js'
 // The reference plane is y = 0. Reflect the camera and its aim, then flip
 // screen Y when sampling. The floor and floating name tags use layer 1.
 export function raceDeck(scene, camera, quality, sky) {
-  const metal = new T.TextureLoader().load('./art/deck.webp')
+  const metal = new T.TextureLoader().load(
+    new URL('../art/deck.webp', import.meta.url).href,
+  )
   metal.wrapS = metal.wrapT = T.RepeatWrapping
   metal.anisotropy = 4
   const mirror = new T.PerspectiveCamera()

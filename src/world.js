@@ -7,7 +7,9 @@ import { raceDeck } from './deck.js'
 import { trail } from './trail.js'
 import { explosions } from './burst.js'
 import { SIZE, COLORS, SPEED } from './sim.js'
-const sky = new T.TextureLoader().load('./art/sky.webp')
+const sky = new T.TextureLoader().load(
+  new URL('../art/sky.webp', import.meta.url).href,
+)
 sky.colorSpace = T.SRGBColorSpace
 sky.wrapS = T.MirroredRepeatWrapping
 sky.repeat.x = 4

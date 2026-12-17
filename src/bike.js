@@ -1089,7 +1089,9 @@ export function bike(color, glow, sky, weave, local = false) {
 }
 
 export function loadWeave() {
-  const t = new T.TextureLoader().load('./art/weave.webp')
+  const t = new T.TextureLoader().load(
+    new URL('../art/weave.webp', import.meta.url).href,
+  )
   t.wrapS = t.wrapT = T.RepeatWrapping
   t.colorSpace = T.SRGBColorSpace
   return t
