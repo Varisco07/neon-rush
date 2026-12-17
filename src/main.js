@@ -195,7 +195,7 @@ function help() {
   dialog(
     'Come si gioca',
     `
- <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Ogni scia dura 10 secondi.</p>
+ <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si attenuano, ma restano pericolose per tutti i 10 secondi.</p>
  <p>Hai <strong>3 vite</strong>. Evita le scie, compresa la tua, e il bordo rosa. Le rampe viola ai lati ti lanciano in aria. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
  <p>Al via la moto parte a ${KMH.min} km/h. Accelera fino a ${KMH.max} km/h o frena per tornare alla velocità minima.</p>
  <div class="keys">Accelera <span><kbd>W</kbd> o <kbd>↑</kbd></span></div>

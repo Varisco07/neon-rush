@@ -61,18 +61,50 @@ function map(ctx, s, id, large = false) {
       r * 2,
     )
   }
+  for (const event of s.events) {
+    const t = (s.t - event.t) / 0.9
+    if (t < 0 || t >= 1) continue
+    const rider = s.riders.find((p) => p.id === event.who)
+    if (!rider) continue
+    ctx.strokeStyle = COLORS[rider.color]
+    ctx.lineWidth = 2.2
+    ctx.globalAlpha = 1 - t
+    ctx.beginPath()
+    ctx.arc(
+      event.x * scale,
+      event.z * scale,
+      3 + 14 * Math.sqrt(t),
+      0,
+      Math.PI * 2,
+    )
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
   for (const p of s.riders) {
     const color = COLORS[p.color]
     ctx.strokeStyle = color
     ctx.lineWidth = large ? 1.3 : 1.9
     ctx.beginPath()
-    let prev
+    let prev,
+      opacity = 1
     for (const q of p.trail) {
-      if (prev === q.life) ctx.lineTo(q.x * scale, q.z * scale)
-      else ctx.moveTo(q.x * scale, q.z * scale)
-      prev = q.life
+      const next = Math.max(
+        0.32,
+        Math.min(1, 0.32 + Math.floor((q.t + LIFE - s.t) * 2) * 0.085),
+      )
+      if (next !== opacity) {
+        ctx.stroke()
+        ctx.beginPath()
+        opacity = ctx.globalAlpha = next
+      }
+      if (prev?.life === q.life) {
+        ctx.moveTo(prev.x * scale, prev.z * scale)
+        ctx.lineTo(q.x * scale, q.z * scale)
+      }
+      prev = q
     }
     ctx.stroke()
+    ctx.globalAlpha = 1
     if (!p.lives || p.wait) continue
     ctx.save()
     ctx.translate(p.x * scale, p.z * scale)
@@ -118,6 +150,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     raf,
     timer,
     finish,
+    holdUntil = 0,
     follow = id
   try {
     world = createWorld($('scene'), quality)
@@ -366,14 +399,14 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
       return
     }
     const who = s.riders.find((p) => p.id === follow)
-    if (!who?.lives) follow = s.riders.find((p) => p.lives)?.id || id
     for (const e of s.events) {
       if (seen.has(e.id)) continue
       seen.add(e.id)
       const p = s.riders.find((q) => q.id === e.who),
         q = s.riders.find((q) => q.id === e.by)
       if (!p || !q) continue
-      world.explode(e, COLORS[p.color], e.who === id)
+      if (e.who === follow) holdUntil = now + 1000
+      world.explode(e, COLORS[p.color], e.who === id, p)
       tone(160, 0.64, e.who === id ? 0.31 : 0.07, 'sawtooth', 22)
       $('feed').textContent =
         q === p
@@ -385,6 +418,8 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
               : ' ha incrociato la propria scia')
           : q.name + ' ha colpito ' + p.name
     }
+    if (!who?.lives && now >= holdUntil)
+      follow = s.riders.find((p) => p.lives)?.id || id
     if (!s.events.length) $('feed').textContent = ''
     const second = Math.ceil(-s.t)
     if (second !== prevSecond && second >= 0) {
@@ -405,8 +440,10 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         : s.t < 0.65
           ? 'VIA!'
           : !local.lives
-            ? 'Eliminato · ' +
-              (s.riders.find((p) => p.id === follow)?.name || '')
+            ? follow === id
+              ? 'Eliminato'
+              : 'Eliminato · ' +
+                (s.riders.find((p) => p.id === follow)?.name || '')
             : local.wait
               ? 'Rientro in ' + Math.ceil(local.wait)
               : local.grace

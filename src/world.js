@@ -4,7 +4,9 @@ import { energyStations, forceField, slipstream } from './effects.js'
 import { bike, loadWeave } from './bike.js'
 import { stadium } from './stadium.js'
 import { raceDeck } from './deck.js'
-import { SIZE, COLORS, LIFE, SPEED } from './sim.js'
+import { trail } from './trail.js'
+import { explosions } from './burst.js'
+import { SIZE, COLORS, SPEED } from './sim.js'
 const sky = new T.TextureLoader().load('./art/sky.webp')
 sky.colorSpace = T.SRGBColorSpace
 sky.wrapS = T.MirroredRepeatWrapping
@@ -20,7 +22,6 @@ function texture(w, h, draw) {
   t.colorSpace = T.SRGBColorSpace
   return t
 }
-const TAU = Math.PI * 2
 function arena(scene, sky, glow, metal) {
   const bg = new T.Mesh(
     new T.CylinderGeometry(630, 630, 420, 120, 1, true),
@@ -141,91 +142,6 @@ function arena(scene, sky, glow, metal) {
   }
   return bg
 }
-// A ribbon has an illuminated edge, a translucent wall and a wide ground reflection.
-function trail(scene, color, crowded) {
-  const g = new T.BufferGeometry(),
-    positions = new Float32Array(220 * 8 * 3),
-    values = new Float32Array(220 * 8)
-  const attr = new T.BufferAttribute(positions, 3).setUsage(T.DynamicDrawUsage)
-  const alpha = new T.BufferAttribute(values, 1).setUsage(T.DynamicDrawUsage)
-  g.setAttribute('position', attr)
-  g.setAttribute('strength', alpha)
-  const mesh = new T.Mesh(
-    g,
-    new T.ShaderMaterial({
-      transparent: true,
-      blending: T.AdditiveBlending,
-      side: T.DoubleSide,
-      depthWrite: false,
-      uniforms: { tint: { value: new T.Color(color) } },
-      vertexShader: `attribute float strength;varying float v;void main(){v=strength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying float v;uniform vec3 tint;void main(){
-    gl_FragColor=vec4(tint+vec3(max(0.,v-1.)),min(v,1.));
-    #include <colorspace_fragment>
-  }`,
-    }),
-  )
-  mesh.frustumCulled = false
-  scene.add(mesh)
-  const indices = []
-  for (let i = 1; i < 220; i++) {
-    const k = i * 8
-    for (const j of [0, 1, 3, 4, 5, 6])
-      indices.push(k + j - 8, k + j, k + j + 1, k + j - 8, k + j + 1, k + j - 7)
-  }
-  g.setIndex(indices)
-  return (p, time) => {
-    let n = 0,
-      previous
-    const pts = p.trail
-    for (let i = 0; i <= pts.length; i++) {
-      const pt = i === pts.length ? p : pts[i]
-      if (pt === p && (!p.lives || p.wait)) break
-      const age = pt === p ? 0 : time - pt.t
-      const wheelFade =
-        p.local && pt.life === p.life
-          ? T.MathUtils.smoothstep(
-              Math.hypot(p.x - pt.x, p.z - pt.z),
-              1.66,
-              3.18,
-            )
-          : 1
-      const f =
-        Math.max(0, Math.min(1, (LIFE - age) * 0.8)) *
-        (p.local ? 0.9 : crowded ? 0.76 : 1) *
-        wheelFade
-      const angle = previous
-        ? Math.atan2(pt.x - previous.x, previous.z - pt.z)
-        : p.a
-      const dx = Math.cos(angle) * 1.8,
-        dz = Math.sin(angle) * 1.8
-      const Y = pt.y || 0
-      const k = n++ * 8
-      if (previous && previous.life !== pt.life) {
-        for (let j = 0; j < 8; j++) {
-          attr.setXYZ(k + j, pt.x, 0.04, pt.z)
-          alpha.setX(k + j, 0)
-          alpha.setX(k + j - 8, 0)
-        }
-        previous = pt
-        continue
-      }
-      attr.setXYZ(k, pt.x - dx, Y + 0.036, pt.z - dz)
-      attr.setXYZ(k + 1, pt.x, Y + 0.055, pt.z)
-      attr.setXYZ(k + 2, pt.x + dx, Y + 0.036, pt.z + dz)
-      const height = p.local ? 0.54 : 1.72
-      attr.setXYZ(k + 3, pt.x, Y + 0.06, pt.z)
-      attr.setXYZ(k + 4, pt.x, Y + height * 0.52, pt.z)
-      attr.setXYZ(k + 5, pt.x, Y + height * 0.91, pt.z)
-      attr.setXYZ(k + 6, pt.x, Y + height, pt.z)
-      attr.setXYZ(k + 7, pt.x, Y + height * 1.22, pt.z)
-      values.set([0, 0.72 * f, 0, 0.92 * f, 0.25 * f, 0.58 * f, 1.74 * f, 0], k)
-      previous = pt
-    }
-    g.setDrawRange(0, Math.max(0, n - 1) * 36)
-    attr.needsUpdate = alpha.needsUpdate = true
-  }
-}
 export function createWorld(parent, quality) {
   const renderer = new T.WebGLRenderer({
     antialias: quality !== 'low',
@@ -244,10 +160,11 @@ export function createWorld(parent, quality) {
   const animate = stadium(scene, glow, texture)
   const stations = energyStations(scene, glow)
   const racers = new Map(),
-    bursts = []
+    bursts = explosions(scene, glow, quality)
   let yaw,
     follow,
     life,
+    retreat = 0,
     shake = 0
   function resize() {
     camera.aspect = innerWidth / innerHeight
@@ -263,45 +180,14 @@ export function createWorld(parent, quality) {
   }
   resize()
   window.addEventListener('resize', resize)
-  function explode(e, c, own) {
-    const particles = new Float32Array(96 * 3),
-      velocity = []
-    for (let i = 0; i < particles.length; i += 3) {
-      const a = Math.random() * TAU,
-        r = 4 + Math.random() * 16
-      velocity.push(Math.cos(a) * r, Math.random() * 16, Math.sin(a) * r)
-    }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.BufferAttribute(particles, 3))
-    const sparks = new T.Points(
-      g,
-      new T.PointsMaterial({
-        color: c,
-        size: 0.68,
-        map: glow,
-        depthWrite: false,
-        transparent: true,
-        blending: T.AdditiveBlending,
-      }),
-    )
-    sparks.position.set(e.x, e.y + 1, e.z)
-    sparks.frustumCulled = false
-    const flash = new T.Sprite(
-      new T.SpriteMaterial({
-        map: glow,
-        color: c,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    )
-    flash.position.copy(sparks.position)
-    scene.add(sparks, flash)
-    bursts.push({ sparks, flash, velocity, age: 0 })
-    if (own) shake = 1
+  function explode(e, color, own, rider) {
+    bursts.trigger(e, color, rider)
+    if (own) shake = 0.62
   }
   function draw(s, id, dt) {
     const me = s.riders.find((p) => p.id === id) || s.riders[0]
     if (follow !== id || life !== me.life) {
+      retreat = 0
       yaw = me.a
       follow = id
       life = me.life
@@ -317,17 +203,18 @@ export function createWorld(parent, quality) {
     const orbit = yaw + phase * 2.51
     const sx = Math.sin(orbit),
       cz = Math.cos(orbit)
-    const d = T.MathUtils.lerp(
-      portrait ? 9.8 : 6.96,
-      portrait ? 7.4 : 5.48,
-      reveal,
-    )
-    const offset = (portrait ? 0.79 : 1.98) * (1 - phase)
+    // Keep the explosion centered and pull back until the rider returns.
+    const crashed = me.wait > 0 || !me.lives
+    retreat = crashed ? 1 - (1 - retreat) * Math.exp(-dt * 5) : 0
+    const d =
+      5.7 * retreat +
+      T.MathUtils.lerp(portrait ? 9.8 : 6.96, portrait ? 7.4 : 5.48, reveal)
+    const offset = (portrait ? 0.79 : 1.98) * (1 - phase) * (1 - retreat)
     shake *= Math.exp(-dt * 5)
     camera.position.set(
       me.x - sx * d + cz * offset + shake * Math.random(),
       me.y +
-        T.MathUtils.lerp(3.88 + fast * 0.78, 1.61, reveal) +
+        T.MathUtils.lerp(3.88 + fast * 0.78 + retreat * 2.35, 1.61, reveal) +
         shake * Math.random(),
       me.z + cz * d + sx * offset,
     )
@@ -343,7 +230,7 @@ export function createWorld(parent, quality) {
         break
       }
     }
-    const look = (1 - phase) * (portrait ? 6.6 : 5.2)
+    const look = (1 - phase) * (1 - retreat) * (portrait ? 6.6 : 5.2)
     camera.lookAt(
       me.x + sx * look + cz * offset * 0.11,
       me.y + 1.53 - 0.11 * reveal + Math.sin(me.pitch) * look * 0.86,
@@ -379,7 +266,7 @@ export function createWorld(parent, quality) {
         racers.set(p.id, {
           model,
           field,
-          ribbon: trail(scene, c, s.riders.length > 10),
+          ribbon: trail(scene, c, s.riders.length > 10, quality === 'low'),
           plate,
         })
       }
@@ -405,29 +292,13 @@ export function createWorld(parent, quality) {
       )
       plate.scale.set(scale, scale / 6.4, 1)
     }
-    for (const b of [...bursts]) {
-      const { sparks, flash, velocity } = b,
-        t = (b.age += dt)
-      const pos = sparks.geometry.attributes.position
-      for (let i = 0; i < velocity.length; i++)
-        pos.array[i] = velocity[i] * t - (i % 3 === 1 ? 10 * t * t : 0)
-      pos.needsUpdate = true
-      sparks.material.opacity = Math.max(0, 1 - t * 0.84)
-      flash.scale.setScalar(10 + 25 * t)
-      flash.material.opacity = 2 * Math.exp(-t * 6)
-      if (t > 1.3) {
-        scene.remove(sparks, flash)
-        sparks.geometry.dispose()
-        sparks.material.dispose()
-        flash.material.dispose()
-        bursts.splice(bursts.indexOf(b), 1)
-      }
-    }
+    bursts.update(dt)
     deck.render(renderer, s.t)
     renderer.render(scene, camera)
   }
   function dispose() {
     window.removeEventListener('resize', resize)
+    bursts.dispose()
     deck.dispose()
     const resources = new Set([weave])
     scene.traverse((o) => {

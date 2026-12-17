@@ -13,7 +13,7 @@
 3. Premi **Avvia partita**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
 4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento**.
 
-Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie svaniscono dopo 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
+Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per tutti i 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Neo Tokyo
 
@@ -47,7 +47,7 @@ GitHub Pages serve **main /docs**. Dopo aver modificato il codice rigenera e inc
 
 ## Tecnologia
 
-Three.js e WebGL 2 per l’arena, Web Audio per gli effetti e tre brani sintetizzati. Le immagini del menu, del casco, della fibra di carbonio, della pista, dei punti energia e del panorama sono generate e incluse in WebP. Le moto sono modelli procedurali tridimensionali. Con la qualità automatica o alta, la pista riflette le moto e lo stadio in tempo reale. In qualità bassa usa il panorama per simulare i riflessi. Il gioco passa alla visuale 2D dall’alto se WebGL non è disponibile.
+Three.js e WebGL 2 per l’arena, Web Audio per gli effetti e tre brani sintetizzati. Le immagini del menu, del casco, della fibra di carbonio, della pista, delle esplosioni, dei punti energia e del panorama sono generate e incluse in WebP. Le moto sono modelli procedurali tridimensionali. Con la qualità automatica o alta, la pista riflette le moto e lo stadio in tempo reale. In qualità bassa usa il panorama per simulare i riflessi. Il gioco passa alla visuale 2D dall’alto se WebGL non è disponibile.
 
 PeerJS Cloud mette in contatto i browser. La partita è simulata dal browser dell’host a 60 passi al secondo e sincronizzata con WebRTC. Le schede dello stesso browser possono usare BroadcastChannel. Reti che limitano WebRTC o indisponibilità del servizio di segnalazione possono impedire le connessioni remote. Non esiste un server di gioco permanente. Condividi il codice solo con le persone che vuoi invitare.
 
