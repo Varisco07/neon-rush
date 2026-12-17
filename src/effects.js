@@ -1,7 +1,11 @@
 import * as T from 'three'
 import { POWER, PADS } from './map.js'
 
-export function energyStations(scene, glow, texture) {
+// The same transparent image supplies the world, minimap and touch control.
+export const symbols = new Image()
+symbols.src = './art/energies.webp'
+export const cells = { shield: 0, turbo: 1, jump: 2 }
+export function energyStations(scene, glow) {
   const stations = {}
   for (const [type, info] of Object.entries(POWER)) {
     const group = new T.Group()
@@ -37,82 +41,29 @@ export function energyStations(scene, glow, texture) {
     group.add(pool)
     const core = new T.Group()
     group.add(core)
-    const shell = new T.Mesh(
-      new T.IcosahedronGeometry(2.32, 1),
-      new T.MeshBasicMaterial({
-        color: info.color,
-        transparent: true,
-        opacity: 0.15,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    )
-    core.add(shell)
-    const edges = new T.LineSegments(
-      new T.EdgesGeometry(shell.geometry, 19),
-      new T.LineBasicMaterial({
-        color: info.color,
-        transparent: true,
-        opacity: 0.45,
-      }),
-    )
-    core.add(edges)
-    const polygons = {
-      shield: [
-        [
-          [-1, 1],
-          [0, 1.35],
-          [1, 1],
-          [0.92, -0.22],
-          [0.63, -0.83],
-          [0, -1.36],
-          [-0.63, -0.83],
-          [-0.92, -0.22],
-        ],
-      ],
-      turbo: [
-        [
-          [0.12, 1.55],
-          [1, 1.55],
-          [0.23, 0.27],
-          [0.96, 0.27],
-          [-0.6, -1.58],
-          [-0.24, -0.26],
-          [-0.92, -0.26],
-        ],
-      ],
-      jump: [0, -1.07].map((y) => [
-        [-1.28, y + 0.46],
-        [0, 1.39 + y],
-        [1.28, y + 0.46],
-        [1.28, y - 0.27],
-        [0, y + 0.61],
-        [-1.28, y - 0.27],
-      ]),
-    }
-    const glyph = new T.Group()
-    for (const vertices of polygons[type]) {
-      const outline = new T.Shape(vertices.map(([x, y]) => new T.Vector2(x, y)))
-      if (type === 'shield') {
-        const hole = new T.Path(
-          vertices.map(([x, y]) => new T.Vector2(0.7 * x, 0.7 * y)),
-        )
-        outline.holes.push(hole)
-      }
-      const geo = new T.ExtrudeGeometry(outline, {
-        depth: 0.18,
-        bevelSize: 0.06,
-        bevelThickness: 0.05,
-        bevelSegments: 2,
-      })
-      glyph.add(
-        new T.Mesh(geo, [
-          new T.MeshBasicMaterial({ color: 0xffffff }),
-          material,
-        ]),
+    const map = new T.Texture(symbols)
+    map.colorSpace = T.SRGBColorSpace
+    map.repeat.set(1 / 3, 1)
+    map.offset.set(cells[type] / 3, 0)
+    if (symbols.complete) map.needsUpdate = true
+    else
+      symbols.addEventListener(
+        'load',
+        () => {
+          map.needsUpdate = true
+        },
+        { once: true },
       )
-    }
-    core.add(glyph)
+    const emblem = new T.Sprite(
+      new T.SpriteMaterial({
+        map,
+        depthWrite: false,
+        transparent: true,
+        fog: false,
+      }),
+    )
+    emblem.renderOrder = 2
+    core.add(emblem)
     const aura = new T.Sprite(
       new T.SpriteMaterial({
         map: glow,
@@ -125,17 +76,6 @@ export function energyStations(scene, glow, texture) {
     )
     aura.scale.setScalar(8)
     core.add(aura)
-    const map = texture(384, 80, (ctx, w, h) => {
-      ctx.fillStyle = '#061322ec'
-      ctx.fillRect(0, 0, w, h)
-      ctx.fillStyle = info.color
-      ctx.fillRect(0, h - 6, w, 6)
-      ctx.textAlign = 'center'
-      ctx.font = '900 48px Orbitron, sans-serif'
-      ctx.fillText(info.name.toUpperCase(), w / 2, 57)
-    })
-    const title = new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false }))
-    group.add(title)
     const sparks = new Float32Array(26 * 3)
     for (let i = 0; i < 26; i++) {
       sparks[i * 3] = Math.sin(i * 2.4) * 3.3
@@ -155,24 +95,20 @@ export function energyStations(scene, glow, texture) {
       }),
     )
     group.add(particles)
-    stations[type] = { group, core, edges, glyph, title, g }
+    stations[type] = { group, core, emblem, g }
   }
   return (s, camera) => {
     for (const pickup of s.pickups) {
-      const { group, core, edges, glyph, title, g } = stations[pickup.type]
+      const { group, core, emblem, g } = stations[pickup.type]
       group.visible = !pickup.until
       if (!group.visible) continue
       const pad = PADS[pickup.pad]
       group.position.set(pad.x, pad.y, pad.z)
       const distance = group.position.distanceTo(camera.position)
-      const width = Math.max(5, Math.min(16, distance * 0.15))
-      title.scale.set(width, width * 0.21, 1)
-      title.position.y = 5.96 + width * 0.11
-      title.visible = distance > 8 && distance < 155
-      core.position.y = 3 + 0.37 * Math.sin(s.t * 3)
-      glyph.quaternion.copy(camera.quaternion)
-      edges.rotation.y = s.t * 1.6
-      edges.rotation.x = s.t * 0.42
+      const size = T.MathUtils.clamp(distance * 0.086, 5.25, 10)
+      emblem.scale.setScalar(size)
+      emblem.material.opacity = T.MathUtils.smoothstep(distance, 7, 13)
+      core.position.y = size * 0.51 + 0.8 + 0.23 * Math.sin(s.t * 3)
       for (let i = 0; i < 26; i++)
         g.attributes.position.setY(i, ((s.t + 3) * 2.65 + i * 1.94) % 5.1)
       g.attributes.position.needsUpdate = true

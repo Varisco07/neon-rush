@@ -1,4 +1,4 @@
-import { PADS, POWER, surface, directionSlope } from './map.js'
+import { PADS, POWER, RAMP, surface, directionSlope } from './map.js'
 const gravity = 38
 export function energyState() {
   return {
@@ -76,11 +76,17 @@ export function updatePower(p, action, dt) {
 }
 
 export function moveVertical(p, from, dt) {
-  const to = surface(p.x, p.z, p.y)
+  const to = surface(p.x, p.z)
   const incline = directionSlope(from, p.a)
-  // Ramps are solid wedges. Flat spans have a separate, open underpass.
+  // The sides of the launch ramps are solid.
   if (to.height > p.y + 0.36) return 'ramp'
-  if (!p.air && from.kicker && !to.kicker && incline > 0 && p.y > 4.5) {
+  if (
+    !p.air &&
+    from.kicker &&
+    !to.kicker &&
+    incline > 0 &&
+    p.y > RAMP.height - 0.7
+  ) {
     p.air = true
     p.vy = Math.max(5, p.speed * 0.43)
   }

@@ -618,3 +618,20 @@ dialog .action {
     font-size: 14px;
   }
 }
+
+.powerIcon {
+  display: inline-block;
+  width: 32px;
+  vertical-align: middle;
+}
+#touch #activate:enabled i {
+  display: block;
+  margin: auto;
+  width: 82%;
+}
+.powerIcon,
+#touch #activate:enabled i {
+  aspect-ratio: 1;
+  font-size: 0;
+  background: url('/art/energies.webp') var(--pos) center / 300% 100% no-repeat;
+}

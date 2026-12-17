@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newMatch, step, addPilot, SIZE, STEP, LIFE } from '../src/sim.js'
+import { newMatch, step, addPilot, SIZE, SPEED, LIFE } from '../src/sim.js'
 
 function match() {
   const roster = []
@@ -21,8 +21,8 @@ test('Opponent crossing a trail loses one life and respawns with temporary prote
   const game = match(),
     [p, q] = game.riders
   q.trail = [
-    { x: -3, z: 160, t: 0, life: 0 },
-    { x: 3, z: 160, t: 0, life: 0 },
+    { x: 9, z: 102, t: 0, life: 0 },
+    { x: 15, z: 102, t: 0, life: 0 },
   ]
   step(game, {})
   assert.equal(p.lives, 2)
@@ -34,13 +34,14 @@ test('Opponent crossing a trail loses one life and respawns with temporary prote
   assert.ok(p.grace > 0)
   assert.equal(p.wait, 0)
   assert.equal(p.life, 1)
+  assert.equal(p.speed, SPEED.min)
 })
 test('Expired points and gaps after a respawn are safe', () => {
   const game = match(),
     [p, q] = game.riders
   const line = [
-    { x: -3, z: 160, t: 0, life: 0 },
-    { x: 3, z: 160, t: 0, life: 0 },
+    { x: 9, z: 102, t: 0, life: 0 },
+    { x: 15, z: 102, t: 0, life: 0 },
   ]
   p.trail = []
   q.trail = [
@@ -65,27 +66,62 @@ test('Third crash eliminates the rider and ends the match', () => {
   step(game, {})
   assert.equal(game.t, time)
 })
-test('No self damage while launching, braking or parked on the trail tip', () => {
-  const game = match(),
-    p = game.riders[0]
-  for (let i = 0; i < 18; i++) step(game, {})
+test('Countdown is stationary, then everyone cruises automatically, even with brakes applied', () => {
+  const game = match()
+  game.t = -3
+  const [p, q] = game.riders
+  for (let i = 0; i < 179; i++) step(game, {})
   assert.equal(p.speed, 0)
   assert.equal(p.trail.length, 0)
-  for (let i = 0; i < 110; i++) step(game, { one: { throttle: true } })
-  assert.ok(p.speed > 30 && p.speed <= 31)
+  for (let i = 0; i < 40; i++) step(game, { two: { brake: true } })
+  assert.equal(p.speed, SPEED.min)
+  assert.equal(q.speed, SPEED.min)
+  assert.ok(p.trail.length > 0 && q.trail.length > 0)
+  for (let i = 0; i < 100; i++) step(game, { one: { throttle: true } })
+  assert.equal(p.speed, SPEED.max)
   assert.equal(p.energy, 100)
   assert.equal(p.boost, false)
-  for (let i = 0; i < 180; i++) step(game, { one: { brake: true } })
-  assert.equal(p.speed, 0)
+  for (let i = 0; i < 100; i++)
+    step(game, { one: { brake: true, throttle: true } })
+  assert.equal(p.speed, SPEED.min)
   assert.equal(p.lives, 3)
+})
+test('After releasing the accelerator a rider returns to cruising speed', () => {
+  const game = match()
+  const [p] = game.riders
+  for (let i = 0; i < 55; i++) step(game, { one: { throttle: true } })
+  assert.ok(p.speed > SPEED.min)
+  for (let i = 0; i < 230; i++) step(game, {})
+  assert.equal(p.speed, SPEED.min)
+  assert.equal(p.lives, 3)
+})
+test('Both pilots meet near the center with room to steer in an unattended duel', () => {
+  const game = match(),
+    [p, q] = game.riders
+  for (let i = 0; i < 340; i++) step(game, {})
+  assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 25)
+  assert.equal(p.power, 'turbo')
+  assert.equal(q.power, 'jump')
+  assert.ok(game.riders.every((p) => p.lives === 3))
+})
+test('All 20 start lanes allow at least 1.8 seconds to steer even at full throttle', () => {
+  const roster = []
+  for (let i = 0; i < 20; i++) addPilot(roster, 'r' + i, 'Test', i)
+  const game = newMatch(roster)
+  game.t = 0
+  const inputs = Object.fromEntries(
+    roster.map((p) => [p.id, { throttle: true }]),
+  )
+  for (let i = 0; i < 108; i++) step(game, inputs)
+  assert.ok(game.riders.every((p) => p.lives === 3))
 })
 test('Steering a complete circle across the own trail costs a life, not a kill', () => {
   const game = match(),
     p = game.riders[0]
-  p.x = 86
+  p.x = 42
   p.z = 15
   for (let i = 0; i < 40; i++) step(game, { one: { throttle: true } })
-  for (let i = 0; i < 185; i++) step(game, { one: { throttle: true, turn: 1 } })
+  for (let i = 0; i < 151; i++) step(game, { one: { throttle: true, turn: 1 } })
   assert.equal(p.lives, 2)
   assert.equal(p.kills, 0)
   assert.equal(game.events[0].who, 'one')

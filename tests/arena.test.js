@@ -1,17 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newMatch, step, STEP } from '../src/sim.js'
-import {
-  DECK,
-  PADS,
-  STARTS,
-  bridges,
-  tunnels,
-  launchers,
-  solid,
-  surface,
-} from '../src/map.js'
-function match(x = 0, z = 161, a = 0) {
+import { newMatch, step, STEP, SPEED } from '../src/sim.js'
+import { PADS, STARTS, launchers, solid, surface } from '../src/map.js'
+function match(x = 12, z = 102, a = 0) {
   const game = newMatch([
     { id: 'me', color: 0 },
     { id: 'rival', color: 1 },
@@ -19,7 +10,7 @@ function match(x = 0, z = 161, a = 0) {
   game.t = 0
   const [p, q] = game.riders
   Object.assign(p, { x, z, a })
-  Object.assign(q, { x: 300, z: -220 })
+  Object.assign(q, { x: 145, z: 140, a: 0 })
   const run = (n, input = {}) => {
     for (let i = 0; i < n; i++) step(game, { me: input })
   }
@@ -35,10 +26,10 @@ function match(x = 0, z = 161, a = 0) {
   return { game, p, q, run, through }
 }
 const forward = { throttle: true }
-test('Start positions and pickup sites are clear of buildings and sit on drivable surfaces', () => {
+test('All starts and energy sites sit on the open floor', () => {
   for (const b of [...STARTS, ...PADS]) {
     assert.equal(solid(b.x, b.z, 3), undefined)
-    assert.equal(surface(b.x, b.z, b.y).height, b.y || 0)
+    assert.equal(surface(b.x, b.z).height, b.y || 0)
   }
   assert.equal(new Set(STARTS.map((p) => p.x + ',' + p.z)).size, 20)
 })
@@ -47,8 +38,8 @@ test('Turbo is available only after pickup, uses one tap, drains completely and 
   assert.equal(p.power, null)
   assert.equal(p.energy, 0)
   run(12, { action: 1 })
-  assert.equal(p.speed, 0)
-  run(98, { action: 1, ...forward })
+  assert.equal(p.speed, SPEED.min)
+  run(60, { action: 1, ...forward })
   assert.equal(p.power, 'turbo')
   assert.equal(p.energy, 100)
   assert.equal(p.boost, false)
@@ -56,52 +47,60 @@ test('Turbo is available only after pickup, uses one tap, drains completely and 
   assert.equal(p.power, null)
   assert.equal(p.boost, true)
   assert.equal(p.energy, 100)
-  run(45)
-  assert.ok(p.speed > 50)
+  run(90)
+  assert.equal(p.speed, SPEED.turbo)
   assert.ok(p.energy < 100)
-  run(196)
+  run(45, { turn: -1 })
+  run(60)
+  run(46, { turn: -1 })
   assert.equal(p.energy, 0)
   assert.equal(p.boost, false)
-  run(125)
+  run(125, { brake: true })
   assert.equal(p.energy, 0)
   assert.equal(p.lives, 3)
   assert.ok(game.pickups[0].until > 0)
 })
-test('No second pickup while holding or using a shield. Single-use shield expires at 15s', () => {
-  const { game, p, run } = match(96, 0)
+test('A held shield leaves the next station available to other riders', () => {
+  const { game, p, run } = match(90, 55)
+  game.pickups[1].pad = 9
+  game.pickups[2].pad = 12
   run(1)
   assert.equal(p.power, 'shield')
-  Object.assign(p, { x: -96, z: 0 })
-  run(1)
+  run(380)
+  assert.ok(p.z < -55)
   assert.equal(p.power, 'shield')
   assert.equal(game.pickups[2].until, 0)
+})
+test('An active shield blocks pickups, then expires exactly 15 seconds after activation', () => {
+  const { game, p, run } = match(90, 143)
+  p.power = 'shield'
+  game.pickups[2].pad = 12
   run(1, { action: 1 })
   assert.equal(p.shield, 15)
   assert.equal(p.power, null)
   run(899, { action: 1 })
   assert.ok(p.shield > 0)
+  assert.equal(game.pickups[2].until, 0)
   assert.equal(p.power, null)
   run(1, { action: 1 })
   assert.equal(p.shield, 0)
-  assert.equal(p.power, 'jump')
-  assert.equal(p.air, false)
+  assert.equal(p.lives, 3)
 })
 test('Shield absorbs one crossing, including consecutive contact frames. Next crossing kills', () => {
-  const { p, run, through } = match(96, 0)
+  const { p, run, through } = match(60, -12)
   run(1)
   through()
   run(1, { action: 1 })
   assert.equal(p.shield, 0)
   run(6)
   assert.equal(p.lives, 3)
-  p.z = 4
   run(1)
   through()
   run(1)
   assert.equal(p.lives, 2)
 })
 test('Jump clears a trail and cannot be repeated without a fresh pickup', () => {
-  const { p, run, through } = match(-96, 0)
+  const { p, run, through } = match(-12, -60)
   run(1)
   assert.equal(p.power, 'jump')
   run(30, { action: 1, ...forward })
@@ -115,7 +114,7 @@ test('Jump clears a trail and cannot be repeated without a fresh pickup', () => 
   assert.equal(p.air, false)
 })
 test('One station per type, independent respawn times and new locations', () => {
-  const { game, p, run } = match(96, 0)
+  const { game, p, run } = match(60, -12)
   run(1)
   const item = game.pickups[1],
     start = item.pad
@@ -129,45 +128,14 @@ test('One station per type, independent respawn times and new locations', () => 
   assert.notEqual(item.pad, start)
   assert.equal(new Set(game.pickups.map((o) => o.pad)).size, 3)
 })
-test('All elevated spans can be reached from both ends, crossed and exited', () => {
-  for (const b of bridges)
-    for (const dir of [-1, 1]) {
-      const { p, run } = match(
-        b.x + (b.cross ? dir * 110 : 0),
-        b.z + (b.cross ? 0 : dir * 110),
-        b.cross ? (-dir * Math.PI) / 2 : dir > 0 ? 0 : Math.PI,
-      )
-      run(222, forward)
-      assert.equal(p.y, DECK)
-      run(222, forward)
-      assert.equal(p.y, 0)
-      assert.equal(p.lives, 3)
+test('A rider can cross the entire central area in any direction', () => {
+  for (let x = -115; x <= 115; x += 2)
+    for (let z = -115; z <= 115; z += 2) {
+      assert.equal(solid(x, z, 1.28), undefined)
+      assert.equal(surface(x, z).height, 0)
     }
 })
-test('Trail collisions are separated by height above and below a bridge', () => {
-  const { p, through, run } = match(0, 0, Math.PI / 2)
-  through(DECK)
-  run(2)
-  assert.equal(p.lives, 3)
-  p.y = DECK
-  through(0)
-  run(2)
-  assert.equal(p.lives, 3)
-  through(DECK)
-  run(1)
-  assert.equal(p.lives, 2)
-  const under = match(-45, 0, Math.PI / 2)
-  under.run(180, forward)
-  assert.equal(under.p.y, 0)
-  assert.equal(under.p.lives, 3)
-})
-test('Ride through all tunnels, launch on all kickers, collide with a tower', () => {
-  for (const { x, z } of tunnels) {
-    const { p, run } = match(x, z + 42)
-    run(175, forward)
-    assert.equal(p.lives, 3)
-    assert.ok(p.z < z - 35)
-  }
+test('Every peripheral ramp launches and lands the bike at full speed', () => {
   for (const k of launchers) {
     const { p, run } = match(
       k.x + (k.cross ? k.sign * 30 : 0),
@@ -180,16 +148,12 @@ test('Ride through all tunnels, launch on all kickers, collide with a tower', ()
     assert.equal(p.y, 0)
     assert.equal(p.lives, 3)
   }
-  const { game, p, run } = match(50, 100)
-  run(70, forward)
-  assert.equal(p.lives, 2)
-  assert.equal(game.events[0].obstacle, 'tower')
 })
 test('A ramp side impact costs only one life and clears held energy', () => {
-  const { game, p, run } = match(96, 0)
+  const { game, p, run } = match(60, -12)
   run(1)
   assert.equal(p.power, 'shield')
-  Object.assign(p, { x: 14, z: 45, a: -Math.PI / 2 })
+  Object.assign(p, { x: 114, z: 0, a: Math.PI / 2 })
   run(25, forward)
   assert.equal(game.events[0].obstacle, 'ramp')
   assert.equal(p.lives, 2)
@@ -200,9 +164,9 @@ test('A ramp side impact costs only one life and clears held energy', () => {
   assert.equal(p.life, 1)
 })
 test('Passing through another pickup mid-turbo leaves it available to other riders', () => {
-  const { game, p, run } = match(0, 119)
+  const { game, p, run } = match(12, 60)
   run(1)
-  Object.assign(p, { x: 96, z: 0 })
+  Object.assign(p, { x: 60, z: -12 })
   run(1, { action: 1 })
   assert.ok(p.boost)
   assert.equal(p.power, null)

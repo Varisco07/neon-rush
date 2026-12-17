@@ -1,15 +1,6 @@
-import { COLORS, SIZE, STEP, LIFE, step, newMatch } from './sim.js'
-import {
-  buildings,
-  walls,
-  tunnels,
-  bridges,
-  launchers,
-  PADS,
-  POWER,
-  HALF_WIDTH,
-  END,
-} from './map.js'
+import { COLORS, SIZE, STEP, LIFE, turnRate, step, newMatch } from './sim.js'
+import { launchers, PADS, POWER, RAMP } from './map.js'
+import { symbols, cells } from './effects.js'
 import { createWorld } from './world.js'
 import { tone, engine } from './audio.js'
 const $ = (id) => document.getElementById(id)
@@ -31,30 +22,36 @@ function map(ctx, s, id, large = false) {
     ctx.lineTo(168, i)
     ctx.stroke()
   }
-  ctx.fillStyle = '#203957'
-  for (const b of [...buildings, ...walls])
-    ctx.fillRect(
-      (b.x - b.w / 2) * scale,
-      (b.z - b.d / 2) * scale,
-      b.w * scale,
-      b.d * scale,
-    )
-  for (const { x, z } of tunnels) {
-    ctx.strokeStyle = '#ab8dff'
-    ctx.strokeRect((x - 15) * scale, (z - 32) * scale, 30 * scale, 64 * scale)
+  ctx.fillStyle = '#b469ff77'
+  for (const ramp of launchers) {
+    const w = scale * (ramp.cross ? RAMP.halfLength : RAMP.halfWidth)
+    const h = scale * (ramp.cross ? RAMP.halfWidth : RAMP.halfLength)
+    ctx.fillRect(ramp.x * scale - w, ramp.z * scale - h, 2 * w, 2 * h)
   }
-  ctx.fillStyle = '#53dcc4a1'
-  for (const b of bridges) {
-    const w = (b.cross ? END : HALF_WIDTH) * scale,
-      d = (b.cross ? HALF_WIDTH : END) * scale
-    ctx.fillRect(b.x * scale - w, b.z * scale - d, 2 * w, 2 * d)
-  }
-  ctx.fillStyle = '#d779ff'
-  for (const b of launchers)
-    ctx.fillRect(b.x * scale - 3, b.z * scale - 3, 6, 6)
+  ctx.strokeStyle = '#48deff55'
+  ctx.beginPath()
+  ctx.arc(0, 0, 42 * scale, 0, Math.PI * 2)
+  ctx.stroke()
   ctx.strokeStyle = '#f23799'
   ctx.lineWidth = 2
   ctx.strokeRect(-168, -168, 336, 336)
+  const cell = symbols.naturalHeight
+  for (const item of s.pickups) {
+    if (item.until || !cell) continue
+    const pad = PADS[item.pad]
+    const r = large ? 10 : 17
+    ctx.drawImage(
+      symbols,
+      cells[item.type] * cell,
+      0,
+      cell,
+      cell,
+      pad.x * scale - r,
+      pad.z * scale - r,
+      r * 2,
+      r * 2,
+    )
+  }
   for (const p of s.riders) {
     const color = COLORS[p.color]
     ctx.strokeStyle = color
@@ -87,25 +84,7 @@ function map(ctx, s, id, large = false) {
     ctx.fill()
     ctx.restore()
   }
-  for (const item of s.pickups) {
-    if (item.until) continue
-    const pad = PADS[item.pad]
-    ctx.save()
-    ctx.translate(pad.x * scale, pad.z * scale)
-    ctx.fillStyle = POWER[item.type].color
-    ctx.strokeStyle = '#070921'
-    ctx.lineWidth = 2.4
-    ctx.beginPath()
-    ctx.arc(0, 0, large ? 6 : 11, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.fill()
-    ctx.fillStyle = '#060e22'
-    ctx.font = '900 ' + (large ? 10 : 17) + 'px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText({ turbo: 'ϟ', shield: 'S', jump: '↑' }[item.type], 0, 1)
-    ctx.restore()
-  }
+
   ctx.restore()
 }
 function flatWorld() {
@@ -404,7 +383,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       prevSecond = second
     }
     $('tip').textContent =
-      local.speed === 0 && local.lives && !local.wait && s.t >= 0
+      local.lives && !local.wait && s.t >= -2.8 && s.t < 1.8 && local.speed < 19
         ? 'W / ↑   ·   ACCELERA'
         : ''
     $('banner').textContent =
@@ -466,6 +445,8 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
           : 'Nessuna energia'
     $('useKey').hidden = !local.power || !!local.wait || !local.lives
     $('activate').disabled = !local.power || !!local.wait || !local.lives
+    if (local.power)
+      $('activate').style.setProperty('--pos', cells[local.power] * 50 + '%')
     $('activate').ariaLabel = local.power
       ? 'Usa ' + power.name
       : 'Energia non disponibile'
@@ -490,7 +471,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       const lag = Math.min(0.08, Math.max(0, (now - packet) / 1000))
       const riders = s.riders.map((p) => {
         if (!p.lives || p.wait) return p
-        const a = p.a + lag * p.turn * (p.boost ? 1.69 : 2.24)
+        const a = p.a + lag * p.turn * turnRate(p.boost)
         return {
           ...p,
           a,

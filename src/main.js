@@ -194,16 +194,17 @@ function help() {
     'Come si gioca',
     `
  <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Ogni scia dura 10 secondi.</p>
- <p>Hai <strong>3 vite</strong>. Evita le scie, compresa la tua, gli edifici e il bordo rosa. Attraversa le gallerie, usa le rampe verdi per salire sui ponti e quelle viola per saltare. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
+ <p>Hai <strong>3 vite</strong>. Evita le scie, compresa la tua, e il bordo rosa. Le rampe viola ai lati ti lanciano in aria. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
+ <p>Al via la moto parte a 65 km/h. Accelera fino a 162 km/h o frena per tornare alla velocità minima.</p>
  <div class="keys">Accelera <span><kbd>W</kbd> o <kbd>↑</kbd></span></div>
  <div class="keys">Sterza <span><kbd>A</kbd><kbd>D</kbd> o <kbd>←</kbd><kbd>→</kbd></span></div>
  <div class="keys">Usa energia <span><kbd>E</kbd> o <kbd>Clic sinistro</kbd></span></div>
  <div class="keys">Frena <span><kbd>S</kbd> o <kbd>↓</kbd></span></div>
  <p>Puoi avere un solo potere. Raccoglilo passando nel cerchio e attivalo con un tocco.</p>
- <div class="powerRule"><b style="color:#32e7ff">S · Scudo</b> Ti salva dalla prima scia entro 15 secondi.</div>
- <div class="powerRule"><b style="color:#ffbb32">ϟ · Turbo</b> Scatta al 100% e si consuma in 4 secondi.</div>
- <div class="powerRule"><b style="color:#d378ff">↑ · Salto</b> Supera una scia con un salto.</div>
- <p>Su telefono tieni premuto GAS, sterza con le frecce e tocca il fulmine per usare il potere.</p>
+ <div class="powerRule"><b style="color:#32e7ff"><i class="powerIcon" aria-hidden="true" style="--pos:0%"></i> Scudo</b> Ti salva dalla prima scia entro 15 secondi.</div>
+ <div class="powerRule"><b style="color:#ffbb32"><i class="powerIcon" aria-hidden="true" style="--pos:50%"></i> Turbo</b> Raggiungi 234 km/h per 4 secondi.</div>
+ <div class="powerRule"><b style="color:#d378ff"><i class="powerIcon" aria-hidden="true" style="--pos:100%"></i> Salto</b> Supera una scia con un salto.</div>
+ <p>Su telefono tieni premuto GAS, sterza con le frecce e tocca il simbolo dell’energia per usare il potere.</p>
  ${primary('Ho capito')}`,
   )
   $('go').onclick = close
@@ -395,7 +396,7 @@ $('pause').onclick = () => {
   dialog(
     room ? 'Menu di gara' : 'Pausa',
     `
- <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}W per accelerare, A e D per sterzare, S per frenare. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</p>
+ <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}W per accelerare, A e D per sterzare, S per rallentare fino a 65 km/h. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</p>
  ${primary('Riprendi')}
  ${room ? '' : '<button id="restart" class="line">Ricomincia</button>'}
  <button id="exit" class="line">${room?.host ? 'Esci e chiudi la lobby' : 'Torna al menu'}</button>`,

@@ -13,16 +13,20 @@
 3. Premi **Avvia partita**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
 4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento**.
 
-Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro un edificio, una parete o il bordo rosa. Le scie svaniscono dopo 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
+Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie svaniscono dopo 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Neo Tokyo
 
-Esplora una città di 800 × 800 metri tra 64 grattacieli e 4 tunnel. Le rampe verdi salgono sui 5 ponti. Puoi attraversare un sottopasso senza urtare le scie lasciate sul ponte. Le 4 rampe viola ti lanciano in aria anche se non hai raccolto il salto.
+L’arena aperta misura 316 × 316 metri. I piloti partono rivolti verso il centro. Le quattro rampe viola lungo i lati permettono di scavalcare le scie anche senza l’energia salto.
+
+Dal via la moto avanza sempre ad almeno **65 km/h**. Tieni premuto **W** per raggiungere **162 km/h**. Rilascia l’acceleratore per tornare gradualmente alla velocità minima o premi **S** per rallentare più rapidamente.
+
+![Scudo, turbo e salto](public/art/energies.webp)
 
 Il radar indica i tre punti energia. Passa nel cerchio per raccoglierne uno. **Puoi avere una sola energia per volta.** Finché la conservi o il suo effetto è attivo, le altre restano disponibili per gli avversari. Ogni punto ricompare altrove dopo 22–38 secondi.
 
 - **Scudo azzurro** — assorbe il primo contatto con una scia. Scade dopo 15 secondi.
-- **Turbo dorato** — parte al 100% e si consuma in 4 secondi, senza ricarica automatica.
+- **Turbo dorato** — porta la moto fino a 234 km/h e si consuma in 4 secondi, senza ricarica automatica.
 - **Salto viola** — ti permette di saltare una volta per superare una scia.
 
 Premi una volta **E** o fai **clic sinistro** per usare l’energia raccolta. Se perdi una vita, perdi anche l’energia.
@@ -31,7 +35,7 @@ Premi una volta **E** o fai **clic sinistro** per usare l’energia raccolta. Se
 | --- | --- | --- |
 | Acceleratore | W oppure ↑ | GAS |
 | Sterzo | A e D oppure ← e → | Frecce |
-| Usa energia | E o clic sinistro | Fulmine |
+| Usa energia | E o clic sinistro | Simbolo dell’energia |
 | Freno | S o ↓ | — |
 | Menu | Esc | Pausa |
 
@@ -43,7 +47,7 @@ GitHub Pages serve **main /docs**. Dopo aver modificato il codice rigenera e inc
 
 ## Tecnologia
 
-Three.js e WebGL 2 per l’arena, Web Audio per gli effetti e tre brani sintetizzati. Le immagini del menu, del casco, della fibra di carbonio, delle facciate e del panorama sono generate e incluse in WebP. Le moto sono modelli procedurali tridimensionali. Il gioco passa alla visuale 2D dall’alto se WebGL non è disponibile.
+Three.js e WebGL 2 per l’arena, Web Audio per gli effetti e tre brani sintetizzati. Le immagini del menu, del casco, della fibra di carbonio, dei punti energia e del panorama sono generate e incluse in WebP. Le moto sono modelli procedurali tridimensionali. Il gioco passa alla visuale 2D dall’alto se WebGL non è disponibile.
 
 PeerJS Cloud mette in contatto i browser. La partita è simulata dal browser dell’host a 60 passi al secondo e sincronizzata con WebRTC. Le schede dello stesso browser possono usare BroadcastChannel. Reti che limitano WebRTC o indisponibilità del servizio di segnalazione possono impedire le connessioni remote. Non esiste un server di gioco permanente. Condividi il codice solo con le persone che vuoi invitare.
 

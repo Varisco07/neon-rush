@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { buildCity } from './city.js'
-import { solid, surface } from './map.js'
+import { solid, surface, launchers, RAMP } from './map.js'
 import { energyStations, forceField } from './effects.js'
 import { bike, loadWeave } from './bike.js'
 import { SIZE, COLORS, LIFE } from './sim.js'
@@ -20,7 +19,7 @@ function texture(w, h, draw) {
   return t
 }
 const TAU = Math.PI * 2
-function city(scene, sky, glow) {
+function arena(scene, sky, glow) {
   const bg = new T.Mesh(
     new T.CylinderGeometry(630, 630, 420, 120, 1, true),
     new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }),
@@ -28,29 +27,14 @@ function city(scene, sky, glow) {
   bg.position.y = 115
   bg.rotation.y = 0.34
   scene.add(bg)
-  const asphalt = new T.ShaderMaterial({
-    uniforms: { city: { value: sky } },
-    vertexShader: `varying vec3 pos;
-  #ifdef USE_INSTANCING
-   varying vec3 laneTint;
-   varying float across;
-  #endif
-  void main(){
-   vec4 local=vec4(position,1.);
-   #ifdef USE_INSTANCING
-    local=instanceMatrix*local;
-    across=position.x;
-    laneTint=instanceColor;
-   #endif
-   pos=(modelMatrix*local).xyz;
-   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
-  }`,
-    fragmentShader: `varying vec3 pos;
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(SIZE * 2, SIZE * 2),
+    new T.ShaderMaterial({
+      uniforms: { city: { value: sky } },
+      vertexShader: `varying vec3 pos;
+  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
+      fragmentShader: `varying vec3 pos;
   uniform sampler2D city;
-  #ifdef ELEVATED
-   varying vec3 laneTint;
-   varying float across;
-  #endif
   float grid(vec2 p, float thickness){
     vec2 d=abs(fract(p-.5)-.5)/max(fwidth(p),vec2(.0001));
     return 1.-min(min(d.x,d.y)/thickness,1.);
@@ -62,47 +46,123 @@ function city(scene, sky, glow) {
    float noise=fract(sin(dot(floor(p*8.),vec2(12.9898,78.233)))*43758.54);
    float u=atan(dir.x,dir.z)/6.2831853*4.+2.;
    vec3 reflection=texture2D(city,vec2(u+.006*noise,.18-.85*dir.y),3.).rgb;
-   vec3 c=vec3(.004,.008,.024)+reflection*.126;
-   #ifdef ELEVATED
-    float edgeDist=abs(across);
-    c+=vec3(.004,.009,.018)+laneTint*pow(edgeDist*2.,6.)*(.032+noise*.15);
-    c+=vec3(.029,.049,.075)*(1.-smoothstep(.004,.009+fwidth(across),abs(edgeDist-.38)));
-    c+=laneTint*.021*exp(-abs(edgeDist-.18)*38.);
-   #else
-   vec2 street=abs(mod(p+50.,100.)-50.);
-   bool north=street.x<street.y;
-   float uLane=min(street.x,street.y),vLane=north?p.y:p.x;
-   float zone=max(street.x,street.y);
-   vec3 tint=mix(vec3(.016,.44,.7),vec3(.52,.021,.34),step(0.,sin(vLane*.045)));
-   c+=tint*exp(-abs(uLane-20.)*.23)*(.07+noise*.2)*smoothstep(8.,30.,zone);
-   float edge=1.-smoothstep(.06,.18+fwidth(uLane),abs(uLane-18.7));
-   c+=edge*(tint+.05)*smoothstep(8.,26.,zone);
-   float paint=1.-smoothstep(.065,.13+fwidth(uLane),abs(uLane-10.3));
-   c+=vec3(.16,.27,.39)*paint*step(4.,mod(vLane,8.))*smoothstep(9.,22.,zone);
-   float dash=step(.51,fract((north?p.x:p.y)*.65))*step(18.,zone)*step(zone,20.)*step(uLane,17.);
-   c+=vec3(.098,.137,.2)*dash;
-   c+=vec3(.009,.027,.059)*step(uLane,.27)*step(23.,zone);
-   #endif
-   c+=grid(p/8.,1.4)*vec3(.014,.036,.069)*min(1.,20./d);
-   c+=grid(p/40.,1.9)*vec3(.015,.032,.066)*min(1.,30./d);
-   c+=grid(p/2.,1.)*.006*min(1.,15./d);
+   vec3 c=vec3(.004,.008,.024)+reflection*.16;
+   c+=grid(p/8.,1.4)*vec3(.025,.19,.31)*min(1.,20./d);
+   c+=grid(p/40.,1.9)*vec3(.12,.22,.33)*min(1.,30./d);
+   c+=grid(p/2.,1.)*.014*min(1.,15./d);
    c+=.006*noise;
-   #ifndef ELEVATED
    float ring=abs(length(p)-42.);
    c+=vec3(.06,.32,.5)*(1.-smoothstep(.02,.21,ring));
-   c+=vec3(.55,.008,.24)*exp(-.65*(400.-max(abs(p.x),abs(p.y))));
-   #endif
+   c+=vec3(.55,.008,.24)*exp(-.65*(${SIZE}.0-max(abs(p.x),abs(p.y))));
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`,
-  })
-  const floor = new T.Mesh(new T.PlaneGeometry(SIZE * 2, SIZE * 2), asphalt)
+    }),
+  )
   floor.rotation.x = -Math.PI / 2
   scene.add(floor)
-  const elevated = asphalt.clone()
-  elevated.uniforms = asphalt.uniforms
-  elevated.defines = { ELEVATED: 1 }
-  buildCity(scene, texture, glow, elevated)
+  function box(parent, w, h, d, x, y, z, c) {
+    const mesh = new T.Mesh(
+      new T.BoxGeometry(w, h, d),
+      new T.MeshBasicMaterial({ color: c }),
+    )
+    mesh.position.set(x, y, z)
+    parent.add(mesh)
+  }
+  const ad = texture(1024, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#080c22'
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#48ebff'
+    ctx.font = '900 italic 53px Orbitron, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('NEON RUSH', 512, 84)
+    ctx.fillStyle = '#fc2caa'
+    for (let i = 0; i < 12; i++) {
+      const x = i < 6 ? i * 45 : 754 + (i - 6) * 45
+      ctx.beginPath()
+      ctx.moveTo(x, 100)
+      ctx.lineTo(x + 31, 28)
+      ctx.lineTo(x + 50, 28)
+      ctx.lineTo(x + 19, 100)
+      ctx.fill()
+    }
+  })
+  ad.wrapS = T.RepeatWrapping
+  ad.repeat.x = 12
+  for (let side = 0; side < 4; side++) {
+    const group = new T.Group()
+    group.rotation.y = (side * Math.PI) / 2
+    scene.add(group)
+    const wall = new T.Mesh(
+      new T.PlaneGeometry(SIZE * 2, 3.8),
+      new T.MeshBasicMaterial({ map: ad }),
+    )
+    wall.position.set(0, 1.9, -SIZE)
+    group.add(wall)
+    for (const y of [0.14, 3.85])
+      box(group, SIZE * 2, 0.21, 0.24, 0, y, -SIZE, 0xff3193)
+    for (let j = -4; j <= 4; j++) {
+      const x = j * 36,
+        h = 12 + (j % 3) ** 2 * 2
+      box(group, 2, h, 3, x, h / 2, -SIZE - 1, 0x151d3d)
+      box(group, 0.26, h, 0.3, x, h / 2, -SIZE + 0.58, 0x68fbff)
+      const light = new T.Sprite(
+        new T.SpriteMaterial({
+          map: glow,
+          blending: T.AdditiveBlending,
+          color: 0x00caff,
+          depthWrite: false,
+        }),
+      )
+      light.position.set(x, h, -SIZE + 1)
+      light.scale.set(10, 10, 1)
+      group.add(light)
+    }
+  }
+
+  // Each jump has a luminous runway facing its low end and a striped back.
+  const { halfWidth: w, halfLength: l, height: h } = RAMP
+  const profile = new T.Shape()
+  profile.moveTo(-l, 0)
+  profile.lineTo(l, 0)
+  profile.lineTo(l, h)
+  profile.closePath()
+  const wedge = new T.ExtrudeGeometry(profile, {
+    depth: 2 * w,
+    bevelEnabled: false,
+  })
+  wedge.translate(0, 0, -w)
+  const span = Math.hypot(2 * l, h)
+  const body = new T.MeshBasicMaterial({ color: 0x151934 })
+  for (const ramp of launchers) {
+    const base = new T.Group()
+    base.position.set(ramp.x, 0, ramp.z)
+    base.rotation.y =
+      (ramp.cross ? Math.PI / 2 : 0) + (ramp.sign < 0 ? Math.PI : 0)
+    scene.add(base)
+    const mesh = new T.Mesh(wedge, body)
+    mesh.rotation.y = Math.PI / 2
+    base.add(mesh)
+    const slope = new T.Group()
+    slope.position.y = h / 2
+    slope.rotation.x = Math.atan2(h, 2 * l)
+    base.add(slope)
+    for (const side of [-1, 1]) {
+      box(slope, 0.36, 0.15, span, side * (w - 0.2), 0.06, 0, 0xc96bff)
+      box(slope, 0.11, 0.08, span, side * (w - 1), 0.05, 0, 0xeccfff)
+      for (const z of [-8, -2, 4, 10]) {
+        const stripe = new T.Mesh(
+          new T.BoxGeometry(5, 0.1, 0.76),
+          new T.MeshBasicMaterial({ color: 0xd986ff }),
+        )
+        stripe.position.set(side * 2.14, 0.08, z)
+        stripe.rotation.y = -side * 0.53
+        slope.add(stripe)
+      }
+    }
+    for (const y of [0.35, h - 0.35])
+      box(base, 2 * w, 0.22, 0.11, 0, y, -l, 0xff3293)
+  }
   return bg
 }
 // A ribbon has an illuminated edge, a translucent wall and a wide ground reflection.
@@ -201,8 +261,8 @@ export function createWorld(parent, quality) {
   scene.background = new T.Color(0x04081b)
   scene.fog = new T.FogExp2(0x32366d, 0.0036)
   const glow = createGlow()
-  const bg = city(scene, sky, glow)
-  const stations = energyStations(scene, glow, texture)
+  const bg = arena(scene, sky, glow)
+  const stations = energyStations(scene, glow)
   const racers = new Map(),
     bursts = []
   let yaw,
@@ -285,14 +345,14 @@ export function createWorld(parent, quality) {
       me.y + T.MathUtils.lerp(3.88, 1.61, reveal) + shake * Math.random(),
       me.z + cz * d + sx * offset,
     )
-    // Shorten the boom when a tower or ramp is between bike and camera.
+    // Shorten the boom when the boundary or a ramp is between bike and camera.
     const eye = me.y + 2.35
     for (let i = 1; i <= 16; i++) {
       const f = i / 16,
         x = me.x + (camera.position.x - me.x) * f,
         z = me.z + (camera.position.z - me.z) * f
       const y = eye + (camera.position.y - eye) * f
-      if (solid(x, z, 0.25) || surface(x, z, y).height > y - 0.12) {
+      if (solid(x, z, 0.25) || surface(x, z).height > y - 0.12) {
         camera.position.lerp(new T.Vector3(me.x, eye, me.z), 1 - (i - 1) / 16)
         break
       }
@@ -349,7 +409,7 @@ export function createWorld(parent, quality) {
       plate.visible =
         p.id !== id &&
         model.visible &&
-        distance < 145 &&
+        distance < 245 &&
         (s.riders.length < 11 || distance < 96)
       plate.position.set(p.x, p.y + 3.55, p.z)
       const scale = Math.max(

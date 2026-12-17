@@ -58,6 +58,8 @@ import {
 } from './energy.js'
 export { SIZE }
 export const STEP = 1 / 60
+export const SPEED = { min: 65 / 3.6, max: 45, turbo: 65 }
+export const turnRate = (boost) => (boost ? 2.16 : 2.68)
 export const LIFE = 10
 export const BOT_NAMES = [
   'Vega',
@@ -146,7 +148,7 @@ function spawn(p, s) {
     }
   }
   Object.assign(p, {
-    speed: 0,
+    speed: SPEED.min,
     distance: 0,
     turn: 0,
     ...energyState(),
@@ -239,12 +241,14 @@ function autopilot(p, s) {
       a = p.a,
       steps = 0
     for (; steps < 13; steps++) {
-      if (steps < 7) a += dir * (p.boost ? 0.088 : 0.19)
+      if (steps < 7)
+        a +=
+          (dir * turnRate(p.boost) * 2.65) / (p.boost ? SPEED.turbo : SPEED.max)
       x += Math.sin(a) * 2.65
       z -= Math.cos(a) * 2.65
       // Project each sample onto the road, so a climb looks different
-      // from running into a ramp side or a trail on a different level.
-      const next = surface(x, z, y).height
+      // from striking a ramp side or crossing a trail during a jump.
+      const next = surface(x, z).height
       if (next > y + 0.65) break
       y = Math.max(next, y - 0.92)
       if (danger(s, p, x, z, 2.4, y)) break
@@ -282,12 +286,19 @@ export function step(s, inputs) {
     const input = (p.bot ? p.ai : inputs[p.id]) || {}
     p.turn = Math.max(-1, Math.min(1, input.turn || 0))
     updatePower(p, input.action, STEP)
-    const from = surface(p.x, p.z, p.y)
-    const target = input.brake ? 0 : p.boost ? 51 : input.throttle ? 31 : 0
-    const rate = input.brake ? 0.17 : target ? 0.105 : 0.038
+    const from = surface(p.x, p.z)
+    const target = input.brake
+      ? SPEED.min
+      : p.boost
+        ? SPEED.turbo
+        : input.throttle
+          ? SPEED.max
+          : SPEED.min
+    const rate = input.brake ? 0.17 : target > SPEED.min ? 0.105 : 0.038
+    p.speed = Math.max(SPEED.min, p.speed)
     p.speed += (target - p.speed) * rate
-    if (p.speed < 0.18) p.speed = 0
-    p.a += p.turn * STEP * (p.boost ? 1.69 : 2.24)
+    if (Math.abs(target - p.speed) < 0.01) p.speed = target
+    p.a += p.turn * STEP * turnRate(p.boost)
     const last = p.trail.at(-1)
     if (
       p.speed &&
