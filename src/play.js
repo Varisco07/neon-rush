@@ -86,6 +86,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
     notice('WebGL non disponibile. Visuale dall’alto attiva.')
     world = flatWorld()
   }
+  let shownLives = -1
   const local = s.riders.find((p) => p.id === id)
   const inputs = room?.inputs || {},
     keys = new Set(),
@@ -200,7 +201,23 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
     }
   }
   function frame(data) {
-    if (dead) return
+    if (
+      dead ||
+      !data ||
+      !Number.isFinite(data.t) ||
+      !Array.isArray(data.r) ||
+      data.r.length !== s.riders.length ||
+      !data.r.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length === 12 &&
+          Number.isInteger(row[10]) &&
+          row[10] >= 0 &&
+          row[10] <= 3,
+      ) ||
+      !Array.isArray(data.events)
+    )
+      return
     s.t = data.t
     s.events = data.events
     packet = performance.now()
@@ -234,7 +251,11 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
         kills,
       })
       if (lives && !wait && s.t >= 0) p.trail.push({ x, z, life, t: s.t })
-      while (p.trail.length && p.trail[0].t < s.t - LIFE) p.trail.shift()
+      while (
+        p.trail.length > 215 ||
+        (p.trail.length && p.trail[0].t < s.t - LIFE)
+      )
+        p.trail.shift()
     })
   }
   function draw(now) {
@@ -255,6 +276,7 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       seen.add(e.id)
       const p = s.riders.find((q) => q.id === e.who),
         q = s.riders.find((q) => q.id === e.by)
+      if (!p || !q) continue
       world.explode(e, COLORS[p.color], e.who === id)
       tone(160, 0.64, e.who === id ? 0.31 : 0.07, 'sawtooth', 22)
       $('feed').textContent =
@@ -282,11 +304,14 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
                 ? 'Scudo attivo'
                 : ''
     $('banner').className = s.t < 0.65 ? 'count' : ''
-    $('lives').innerHTML =
-      '<small>' +
-      local.name +
-      '</small>' +
-      '<i>&#xe2a8;</i>'.repeat(local.lives)
+    if (shownLives !== local.lives) {
+      shownLives = local.lives
+      $('lives').innerHTML =
+        '<small>' +
+        local.name +
+        '</small>' +
+        '<i>&#xe2a8;</i>'.repeat(local.lives)
+    }
     $('speed').querySelector('strong').textContent =
       local.wait || !local.lives || s.t < 0
         ? '0'

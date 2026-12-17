@@ -91,20 +91,26 @@ export class Room {
       }, 6000)
       c.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return
-        if (msg.type === 'join' && !this.peers.has(id))
-          this.accept(
-            id,
-            msg,
-            (m) => {
-              if (
-                c.open &&
-                !(m.type === 'frame' && c.dataChannel.bufferedAmount > 64000)
-              )
-                c.send(m)
-            },
-            c,
-          )
-        else this.fromGuest(id, msg)
+        if (msg.type === 'join' && !this.peers.has(id)) {
+          // A fast local data channel may deliver join just before the open event.
+          const admit = () => {
+            if (this.peers.has(id)) return
+            this.accept(
+              id,
+              msg,
+              (m) => {
+                if (
+                  c.open &&
+                  !(m.type === 'frame' && c.dataChannel.bufferedAmount > 64000)
+                )
+                  c.send(m)
+              },
+              c,
+            )
+          }
+          if (c.open) admit()
+          else c.once('open', admit)
+        } else this.fromGuest(id, msg)
       })
       c.on('close', () => {
         clearTimeout(timeout)
@@ -148,6 +154,10 @@ export class Room {
     const guest = this.peers.get(id)
     if (!guest) return
     guest.last = now()
+    if (msg.type === 'join' && this.phase === 'lobby') {
+      guest.send({ type: 'welcome', id })
+      guest.send({ type: 'lobby', roster: this.roster })
+    }
     if (msg.type === 'input') this.inputs[id] = validInput(msg)
     if (msg.type === 'leave') this.remove(id)
   }
@@ -169,6 +179,7 @@ export class Room {
   }
   receive(msg) {
     if (this.closed || !msg) return
+    if (!this.joined && msg.type !== 'welcome' && msg.type !== 'exit') return
     this.last = now()
     if (msg.type === 'lobby' || msg.type === 'start' || msg.type === 'end') {
       const roster = msg.type === 'end' ? msg.data : msg.roster
@@ -240,6 +251,8 @@ export class Room {
             : 'Lobby non raggiungibile. Verifica il codice e la rete.',
         )
       else if (this.joined) this.send({ type: 'ping' })
+      else if (this.connection?.open)
+        this.send({ type: 'join', ...this.profile })
     }
   }
   send(m) {
