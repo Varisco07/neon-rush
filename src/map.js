@@ -1,10 +1,10 @@
 // The entire central square is open. The four jump ramps follow the perimeter.
 export const SIZE = 158
 export const launchers = [
-  { x: 125, z: 0, sign: 1 },
-  { x: -125, z: 0, sign: -1 },
-  { x: 0, z: 125, sign: -1, cross: true },
-  { x: 0, z: -125, sign: 1, cross: true },
+  { x: 125, z: 60, sign: 1 },
+  { x: -125, z: -60, sign: -1 },
+  { x: -60, z: 125, sign: -1, cross: true },
+  { x: 60, z: -125, sign: 1, cross: true },
 ]
 export const RAMP = { halfWidth: 8, halfLength: 13, height: 5.2 }
 export function solid(x, z, r = 0) {
@@ -34,13 +34,14 @@ export function directionSlope(ground, a) {
 
 // Fill opposite sectors first. Offset the approach so the riders pass
 // close to one another without an automatic head-on crash in a duel.
-export const STARTS = [
+export const GRID_ORDER = [
   0, 10, 15, 5, 3, 13, 18, 8, 1, 11, 6, 16, 4, 14, 9, 19, 2, 12, 7, 17,
-].map((n) => {
+]
+export const STARTS = Array.from({ length: GRID_ORDER.length }, (_, n) => {
   const a = (n * Math.PI) / 10
   return {
-    x: 12 * Math.cos(a) - 102 * Math.sin(a),
-    z: 102 * Math.cos(a) + 12 * Math.sin(a),
+    x: 12 * Math.cos(a) - 120 * Math.sin(a),
+    z: 120 * Math.cos(a) + 12 * Math.sin(a),
     a,
   }
 })

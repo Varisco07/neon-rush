@@ -47,7 +47,7 @@ export function collect(p, s) {
       continue
     p.power = item.type
     if (p.power === 'turbo') p.energy = 100
-    item.until = s.t + 22 + Math.random() * 16
+    item.until = s.t + 18 + Math.random() * 14
     return
   }
 }
@@ -88,7 +88,7 @@ export function moveVertical(p, from, dt) {
     p.y > RAMP.height - 0.7
   ) {
     p.air = true
-    p.vy = Math.max(5, p.speed * 0.43)
+    p.vy = Math.min(20, p.speed * 0.43)
   }
   if (p.air || p.y - to.height > 0.36) {
     p.air = true

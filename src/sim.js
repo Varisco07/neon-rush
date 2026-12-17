@@ -48,7 +48,15 @@ export const COLOR_NAMES = [
   'Bianco',
 ]
 
-import { SIZE, solid, surface, STARTS, newPickups, PADS } from './map.js'
+import {
+  SIZE,
+  solid,
+  surface,
+  STARTS,
+  GRID_ORDER,
+  newPickups,
+  PADS,
+} from './map.js'
 import {
   energyState,
   refreshPickups,
@@ -58,8 +66,14 @@ import {
 } from './energy.js'
 export { SIZE }
 export const STEP = 1 / 60
-export const SPEED = { min: 65 / 3.6, max: 45, turbo: 65 }
-export const turnRate = (boost) => (boost ? 2.16 : 2.68)
+// User-facing speed limits in km/h. Physics and remote prediction use m/s.
+export const KMH = { min: 90, max: 225, turbo: 324 }
+export const SPEED = {
+  min: KMH.min / 3.6,
+  max: KMH.max / 3.6,
+  turbo: KMH.turbo / 3.6,
+}
+export const turnRate = (boost) => (boost ? 2.95 : 3.42)
 export const LIFE = 10
 export const BOT_NAMES = [
   'Vega',
@@ -106,11 +120,19 @@ export function addPilot(roster, id, name, preferred, bot = false) {
   roster.push(p)
   return p
 }
-export function newMatch(roster) {
+// A single rotation is chosen by the host and shared before countdown.
+export function randomGrid(previous = -1, random = Math.random) {
+  const count = STARTS.length
+  if (previous < 0) return Math.floor(random() * count)
+  return (previous + 1 + Math.floor(random() * (count - 1))) % count
+}
+export function newMatch(roster, grid = randomGrid()) {
   const riders = roster.map((p, i) => {
+    const slot = (GRID_ORDER[i] + grid) % STARTS.length
     return {
       ...p,
-      ...STARTS[i],
+      slot,
+      ...STARTS[slot],
       ...energyState(),
       speed: 0,
       distance: 0,
@@ -133,20 +155,35 @@ export function newMatch(roster) {
   }
 }
 function spawn(p, s) {
-  let best = -1
-  for (const option of STARTS) {
-    let score = 160 + Math.random() * 4
+  // Randomize among clear sectors, keeping a fallback if the arena is full.
+  let best = -1,
+    fallback
+  const clear = []
+  for (const [slot, option] of STARTS.entries()) {
+    if (slot === p.slot) continue
+    let clearance = Infinity
     for (const other of s.riders) {
-      if (other !== p && other.lives && !other.wait)
-        score = Math.min(score, dist(other, option))
-      for (let j = 0; j < other.trail.length; j += 5)
-        score = Math.min(score, dist(option, other.trail[j]))
+      if (other !== p && other.lives && !other.wait) {
+        clearance = Math.min(clearance, dist(other, option) / 2)
+      }
+      // Even at turbo speed the gap between samples is at most 4.5 m.
+      for (const pt of other.trail) {
+        const dx = option.x - pt.x,
+          dz = option.z - pt.z
+        if (Math.abs(dx) < 12 && Math.abs(dz) < 12)
+          clearance = Math.min(clearance, Math.hypot(dx, dz))
+      }
     }
-    if (score > best) {
-      Object.assign(p, option)
-      best = score
+    if (clearance >= 12) clear.push(slot)
+    if (clearance > best) {
+      best = clearance
+      fallback = slot
     }
   }
+  const slot = clear.length
+    ? clear[Math.floor(Math.random() * clear.length)]
+    : fallback
+  Object.assign(p, STARTS[slot], { slot })
   Object.assign(p, {
     speed: SPEED.min,
     distance: 0,
@@ -208,7 +245,7 @@ function danger(s, p, x, z, r = 1.28, y = p.y) {
       a = bucket[i + 1],
       b = bucket[i + 2]
     // Only the ribbon still attached to the rear wheel is safe. Distance
-    // instead of a timeout keeps a stopped bike from killing its own pilot.
+    // keeps the safe zone the same length at every speed.
     if (owner === p && b.life === p.life && p.distance - b.distance < 2.6)
       continue
     if (hit(x, z, y, a, b, r)) return owner

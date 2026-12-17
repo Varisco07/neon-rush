@@ -1,4 +1,13 @@
-import { COLORS, SIZE, STEP, LIFE, turnRate, step, newMatch } from './sim.js'
+import {
+  COLORS,
+  SIZE,
+  SPEED,
+  STEP,
+  LIFE,
+  turnRate,
+  step,
+  newMatch,
+} from './sim.js'
 import { launchers, PADS, POWER, RAMP } from './map.js'
 import { symbols, cells } from './effects.js'
 import { createWorld } from './world.js'
@@ -100,9 +109,9 @@ function flatWorld() {
   }
 }
 // Only live transforms are sent. Remote clients reconstruct each continuous trail.
-export function match({ roster, id, room, quality, onEnd, notice }) {
+export function match({ roster, grid, id, room, quality, onEnd, notice }) {
   const host = !room || room.host,
-    s = newMatch(roster)
+    s = newMatch(roster, grid)
   let world,
     paused = false,
     dead = false,
@@ -383,7 +392,11 @@ export function match({ roster, id, room, quality, onEnd, notice }) {
       prevSecond = second
     }
     $('tip').textContent =
-      local.lives && !local.wait && s.t >= -2.8 && s.t < 1.8 && local.speed < 19
+      local.lives &&
+      !local.wait &&
+      s.t >= -2.8 &&
+      s.t < 1.8 &&
+      local.speed <= SPEED.min
         ? 'W / ↑   ·   ACCELERA'
         : ''
     $('banner').textContent =

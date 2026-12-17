@@ -2,11 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newMatch, step, STEP, SPEED } from '../src/sim.js'
 import { PADS, STARTS, launchers, solid, surface } from '../src/map.js'
-function match(x = 12, z = 102, a = 0) {
-  const game = newMatch([
-    { id: 'me', color: 0 },
-    { id: 'rival', color: 1 },
-  ])
+function match(x = 12, z = 120, a = 0) {
+  const game = newMatch(
+    [
+      { id: 'me', color: 0 },
+      { id: 'rival', color: 1 },
+    ],
+    0,
+  )
   game.t = 0
   const [p, q] = game.riders
   Object.assign(p, { x, z, a })
@@ -78,7 +81,10 @@ test('An active shield blocks pickups, then expires exactly 15 seconds after act
   run(1, { action: 1 })
   assert.equal(p.shield, 15)
   assert.equal(p.power, null)
-  run(899, { action: 1 })
+  // At 90 km/h the effect lasts longer than a straight across the arena.
+  run(550, { action: 1 })
+  run(28, { action: 1, turn: -1 })
+  run(321, { action: 1 })
   assert.ok(p.shield > 0)
   assert.equal(game.pickups[2].until, 0)
   assert.equal(p.power, null)
@@ -118,7 +124,7 @@ test('One station per type, independent respawn times and new locations', () => 
   run(1)
   const item = game.pickups[1],
     start = item.pad
-  assert.ok(item.until >= 22 + STEP && item.until <= 38 + STEP)
+  assert.ok(item.until >= 18 + STEP && item.until <= 32 + STEP)
   p.x = 74
   game.t = item.until - 0.2
   run(1)
@@ -142,7 +148,7 @@ test('Every peripheral ramp launches and lands the bike at full speed', () => {
       k.z + (k.cross ? 0 : k.sign * 30),
       k.cross ? (-k.sign * Math.PI) / 2 : k.sign > 0 ? 0 : Math.PI,
     )
-    run(105, forward)
+    run(73, forward)
     assert.ok(p.air && p.y > 5.2)
     run(70, forward)
     assert.equal(p.y, 0)
@@ -153,7 +159,7 @@ test('A ramp side impact costs only one life and clears held energy', () => {
   const { game, p, run } = match(60, -12)
   run(1)
   assert.equal(p.power, 'shield')
-  Object.assign(p, { x: 114, z: 0, a: Math.PI / 2 })
+  Object.assign(p, { x: 114, z: 60, a: Math.PI / 2 })
   run(25, forward)
   assert.equal(game.events[0].obstacle, 'ramp')
   assert.equal(p.lives, 2)
@@ -171,4 +177,16 @@ test('Passing through another pickup mid-turbo leaves it available to other ride
   assert.ok(p.boost)
   assert.equal(p.power, null)
   assert.equal(game.pickups[1].until, 0)
+})
+
+test('Full turbo clears a ramp and lands before the far wall', () => {
+  const { p, run } = match(125, 94)
+  p.power = 'turbo'
+  p.energy = 100
+  run(51, { action: 1 })
+  assert.ok(p.air && p.y > 5.2)
+  run(75)
+  assert.equal(p.speed * 3.6, 324)
+  assert.equal(p.lives, 3)
+  assert.equal(p.y, 0)
 })

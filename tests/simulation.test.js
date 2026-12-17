@@ -1,12 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newMatch, step, addPilot, SIZE, SPEED, LIFE } from '../src/sim.js'
+import {
+  newMatch,
+  randomGrid,
+  step,
+  addPilot,
+  SIZE,
+  SPEED,
+  LIFE,
+} from '../src/sim.js'
 
 function match() {
   const roster = []
   addPilot(roster, 'one', 'Uno', 0)
   addPilot(roster, 'two', 'Due', 0)
-  const game = newMatch(roster)
+  const game = newMatch(roster, 0)
   game.t = 0.1
   return game
 }
@@ -21,8 +29,8 @@ test('Opponent crossing a trail loses one life and respawns with temporary prote
   const game = match(),
     [p, q] = game.riders
   q.trail = [
-    { x: 9, z: 102, t: 0, life: 0 },
-    { x: 15, z: 102, t: 0, life: 0 },
+    { x: 9, z: 120, t: 0, life: 0 },
+    { x: 15, z: 120, t: 0, life: 0 },
   ]
   step(game, {})
   assert.equal(p.lives, 2)
@@ -40,8 +48,8 @@ test('Expired points and gaps after a respawn are safe', () => {
   const game = match(),
     [p, q] = game.riders
   const line = [
-    { x: 9, z: 102, t: 0, life: 0 },
-    { x: 15, z: 102, t: 0, life: 0 },
+    { x: 9, z: 120, t: 0, life: 0 },
+    { x: 15, z: 120, t: 0, life: 0 },
   ]
   p.trail = []
   q.trail = [
@@ -76,9 +84,11 @@ test('Countdown is stationary, then everyone cruises automatically, even with br
   for (let i = 0; i < 40; i++) step(game, { two: { brake: true } })
   assert.equal(p.speed, SPEED.min)
   assert.equal(q.speed, SPEED.min)
+  assert.equal(q.speed * 3.6, 90)
   assert.ok(p.trail.length > 0 && q.trail.length > 0)
   for (let i = 0; i < 100; i++) step(game, { one: { throttle: true } })
   assert.equal(p.speed, SPEED.max)
+  assert.equal(p.speed * 3.6, 225)
   assert.equal(p.energy, 100)
   assert.equal(p.boost, false)
   for (let i = 0; i < 100; i++)
@@ -98,7 +108,7 @@ test('After releasing the accelerator a rider returns to cruising speed', () => 
 test('Both pilots meet near the center with room to steer in an unattended duel', () => {
   const game = match(),
     [p, q] = game.riders
-  for (let i = 0; i < 340; i++) step(game, {})
+  for (let i = 0; i < 288; i++) step(game, {})
   assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 25)
   assert.equal(p.power, 'turbo')
   assert.equal(q.power, 'jump')
@@ -137,4 +147,39 @@ test('All 20 riders can run and turn, including bot slots with color indices ove
   for (const p of game.riders) {
     assert.ok(p.ai && p.speed > 0 && Number.isFinite(p.x) && p.lives === 3)
   }
+})
+
+test('Host and guest share twenty distinct rotated grids and rematches move every pilot', () => {
+  const roster = Array.from({ length: 20 }, (_, i) => ({
+    id: String(i),
+    color: i,
+  }))
+  const seen = new Set()
+  for (let n = 0; n < 20; n++) {
+    const grid = randomGrid(-1, () => (n + 0.5) / 20)
+    const host = newMatch(roster, grid),
+      guest = newMatch(roster, grid)
+    assert.deepEqual(host.riders, guest.riders)
+    seen.add(host.riders[0].slot)
+    assert.equal(new Set(host.riders.map((p) => p.slot)).size, 20)
+    const next = newMatch(
+      roster,
+      randomGrid(grid, () => 0.5),
+    )
+    assert.ok(next.riders.every((p, i) => p.slot !== host.riders[i].slot))
+  }
+  assert.equal(seen.size, 20)
+})
+test('Respawn skips the previous slot, active riders and nearby trail samples', () => {
+  const g = match(),
+    [p, q] = g.riders
+  const { riders: slots } = newMatch(
+    Array.from({ length: 20 }, (_, i) => ({ id: String(i) })),
+    0,
+  )
+  p.wait = 0.001
+  q.trail = slots.slice(2, 19).map(({ x, z }) => ({ x, z, life: -1, t: g.t }))
+  step(g, {})
+  assert.equal(p.slot, slots[19].slot)
+  assert.equal(p.speed, SPEED.min)
 })

@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v4-' + code
+const channelName = (code) => 'neonrush-moto-v5-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
@@ -218,7 +218,15 @@ export class Room {
         break
       case 'start':
         this.phase = 'game'
-        this.callbacks.start(msg.roster)
+        if (
+          !Number.isInteger(msg.grid) ||
+          msg.grid < 0 ||
+          msg.grid >= MAX_PLAYERS
+        ) {
+          this.fail('Griglia di partenza non valida.')
+          return
+        }
+        this.callbacks.start(msg.roster, msg.grid)
         break
       case 'frame':
         this.callbacks.frame(msg.data)

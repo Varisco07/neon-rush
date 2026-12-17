@@ -136,3 +136,48 @@ export function forceField() {
   shell.scale.set(1.76, 1.71, 2.7)
   return shell
 }
+
+// Short streaks sweep past the edge of the chase camera. The center is kept
+// clear for reading riders, trails and pickups even at full turbo.
+export function slipstream(camera) {
+  const seeds = []
+  for (let i = 0; i < 88; i++) {
+    const angle = i * 2.399963
+    for (const end of [0, 1]) seeds.push(angle, (i * 0.61803) % 1, end)
+  }
+  const lines = new T.BufferGeometry()
+  lines.setAttribute('position', new T.Float32BufferAttribute(seeds, 3))
+  const uniforms = { power: { value: 0 }, elapsed: { value: 0 } }
+  const shader = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: T.AdditiveBlending,
+    uniforms,
+    vertexShader: `
+    uniform float power,elapsed;
+    varying float opacity;
+    void main(){
+      float t=fract(elapsed+position.y);
+      float angle=position.x;
+      float radius=.73+.64*t+position.z*(.04+power*.22);
+      vec2 dir=vec2(cos(angle),sin(angle));
+      gl_Position=vec4(dir*radius,0.,1.);
+      opacity=sin(t*3.14159)*power*(1.-position.z)*.59;
+    }`,
+    fragmentShader: `
+    varying float opacity;
+    void main(){gl_FragColor=vec4(.55,.88,1.,opacity);}`,
+  })
+  const streaks = new T.LineSegments(lines, shader)
+  streaks.frustumCulled = false
+  streaks.renderOrder = 10
+  streaks.layers.set(1)
+  camera.add(streaks)
+  return (fast, dt) => {
+    streaks.visible = fast > 0.08
+    uniforms.elapsed.value =
+      (uniforms.elapsed.value + dt * (1 + fast * 1.6)) % 1
+    uniforms.power.value = fast * fast
+  }
+}

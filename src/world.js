@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { solid, surface, launchers, RAMP } from './map.js'
-import { energyStations, forceField } from './effects.js'
+import { energyStations, forceField, slipstream } from './effects.js'
 import { bike, loadWeave } from './bike.js'
-import { SIZE, COLORS, LIFE } from './sim.js'
+import { stadium } from './stadium.js'
+import { raceDeck } from './deck.js'
+import { SIZE, COLORS, LIFE, SPEED } from './sim.js'
 const sky = new T.TextureLoader().load('./art/sky.webp')
 sky.colorSpace = T.SRGBColorSpace
 sky.wrapS = T.MirroredRepeatWrapping
@@ -19,48 +21,32 @@ function texture(w, h, draw) {
   return t
 }
 const TAU = Math.PI * 2
-function arena(scene, sky, glow) {
+function arena(scene, sky, glow, metal) {
   const bg = new T.Mesh(
     new T.CylinderGeometry(630, 630, 420, 120, 1, true),
     new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }),
   )
-  bg.position.y = 115
-  bg.rotation.y = 0.34
-  scene.add(bg)
-  const floor = new T.Mesh(
-    new T.PlaneGeometry(SIZE * 2, SIZE * 2),
+  // Extend the top of the panorama into a dark canopy for high jumps.
+  const cap = new T.Mesh(
+    new T.CircleGeometry(630, 120),
     new T.ShaderMaterial({
-      uniforms: { city: { value: sky } },
-      vertexShader: `varying vec3 pos;
-  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
-      fragmentShader: `varying vec3 pos;
-  uniform sampler2D city;
-  float grid(vec2 p, float thickness){
-    vec2 d=abs(fract(p-.5)-.5)/max(fwidth(p),vec2(.0001));
-    return 1.-min(min(d.x,d.y)/thickness,1.);
-  }
-  void main(){
-   vec3 dir=normalize(pos-cameraPosition);
-   vec2 p=pos.xz;
-   float d=distance(cameraPosition,pos);
-   float noise=fract(sin(dot(floor(p*8.),vec2(12.9898,78.233)))*43758.54);
-   float u=atan(dir.x,dir.z)/6.2831853*4.+2.;
-   vec3 reflection=texture2D(city,vec2(u+.006*noise,.18-.85*dir.y),3.).rgb;
-   vec3 c=vec3(.004,.008,.024)+reflection*.16;
-   c+=grid(p/8.,1.4)*vec3(.025,.19,.31)*min(1.,20./d);
-   c+=grid(p/40.,1.9)*vec3(.12,.22,.33)*min(1.,30./d);
-   c+=grid(p/2.,1.)*.014*min(1.,15./d);
-   c+=.006*noise;
-   float ring=abs(length(p)-42.);
-   c+=vec3(.06,.32,.5)*(1.-smoothstep(.02,.21,ring));
-   c+=vec3(.55,.008,.24)*exp(-.65*(${SIZE}.0-max(abs(p.x),abs(p.y))));
-   gl_FragColor=vec4(c,1.);
-   #include <colorspace_fragment>
-  }`,
+      uniforms: { sky: { value: sky } },
+      vertexShader: `varying vec2 p;void main(){p=position.xy/630.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 p; uniform sampler2D sky;
+      void main(){
+        float u=atan(p.x,p.y)*.63661977+2.;
+        vec3 col=texture2D(sky,vec2(u,1.)).rgb;
+        gl_FragColor=vec4(mix(vec3(.001,.002,.013),col,smoothstep(.72,1.,length(p))),1.);
+        #include <colorspace_fragment>
+      }`,
     }),
   )
-  floor.rotation.x = -Math.PI / 2
-  scene.add(floor)
+  cap.rotation.x = Math.PI / 2
+  cap.position.y = 210
+  bg.add(cap)
+  bg.position.y = 115
+  bg.rotation.y = 0.95
+  scene.add(bg)
   function box(parent, w, h, d, x, y, z, c) {
     const mesh = new T.Mesh(
       new T.BoxGeometry(w, h, d),
@@ -101,23 +87,6 @@ function arena(scene, sky, glow) {
     group.add(wall)
     for (const y of [0.14, 3.85])
       box(group, SIZE * 2, 0.21, 0.24, 0, y, -SIZE, 0xff3193)
-    for (let j = -4; j <= 4; j++) {
-      const x = j * 36,
-        h = 12 + (j % 3) ** 2 * 2
-      box(group, 2, h, 3, x, h / 2, -SIZE - 1, 0x151d3d)
-      box(group, 0.26, h, 0.3, x, h / 2, -SIZE + 0.58, 0x68fbff)
-      const light = new T.Sprite(
-        new T.SpriteMaterial({
-          map: glow,
-          blending: T.AdditiveBlending,
-          color: 0x00caff,
-          depthWrite: false,
-        }),
-      )
-      light.position.set(x, h, -SIZE + 1)
-      light.scale.set(10, 10, 1)
-      group.add(light)
-    }
   }
 
   // Each jump has a luminous runway facing its low end and a striped back.
@@ -147,6 +116,13 @@ function arena(scene, sky, glow) {
     slope.position.y = h / 2
     slope.rotation.x = Math.atan2(h, 2 * l)
     base.add(slope)
+    const deck = new T.Mesh(
+      new T.PlaneGeometry(2 * w, span),
+      new T.MeshBasicMaterial({ map: metal, color: 0x425c98 }),
+    )
+    deck.rotation.x = -Math.PI / 2
+    deck.position.y = 0.018
+    slope.add(deck)
     for (const side of [-1, 1]) {
       box(slope, 0.36, 0.15, span, side * (w - 0.2), 0.06, 0, 0xc96bff)
       box(slope, 0.11, 0.08, span, side * (w - 1), 0.05, 0, 0xeccfff)
@@ -260,8 +236,12 @@ export function createWorld(parent, quality) {
     camera = new T.PerspectiveCamera(67, 1, 0.1, 1100)
   scene.background = new T.Color(0x04081b)
   scene.fog = new T.FogExp2(0x32366d, 0.0036)
+  scene.add(camera)
+  const wind = slipstream(camera)
   const glow = createGlow()
-  const bg = arena(scene, sky, glow)
+  const deck = raceDeck(scene, camera, quality, sky)
+  const bg = arena(scene, sky, glow, deck.metal)
+  const animate = stadium(scene, glow, texture)
   const stations = energyStations(scene, glow)
   const racers = new Map(),
     bursts = []
@@ -279,6 +259,7 @@ export function createWorld(parent, quality) {
       ),
     )
     renderer.setSize(innerWidth, innerHeight)
+    deck.resize(innerWidth, innerHeight)
   }
   resize()
   window.addEventListener('resize', resize)
@@ -325,7 +306,10 @@ export function createWorld(parent, quality) {
       follow = id
       life = me.life
     }
-    yaw += (me.a - yaw) * (1 - Math.exp(-dt * 9))
+    yaw += (me.a - yaw) * (1 - Math.exp(-dt * 12))
+    const fast = T.MathUtils.smoothstep(me.speed, SPEED.min, SPEED.turbo)
+    animate(s.t)
+    wind(me.wait || !me.lives ? 0 : fast, dt)
     const portrait = innerWidth < innerHeight
     const reveal = T.MathUtils.smootherstep(-s.t, 0.28, 3)
     const phase = T.MathUtils.smoothstep(-s.t, 0.38, 3)
@@ -342,7 +326,9 @@ export function createWorld(parent, quality) {
     shake *= Math.exp(-dt * 5)
     camera.position.set(
       me.x - sx * d + cz * offset + shake * Math.random(),
-      me.y + T.MathUtils.lerp(3.88, 1.61, reveal) + shake * Math.random(),
+      me.y +
+        T.MathUtils.lerp(3.88 + fast * 0.78, 1.61, reveal) +
+        shake * Math.random(),
       me.z + cz * d + sx * offset,
     )
     // Shorten the boom when the boundary or a ramp is between bike and camera.
@@ -363,7 +349,7 @@ export function createWorld(parent, quality) {
       me.y + 1.53 - 0.11 * reveal + Math.sin(me.pitch) * look * 0.86,
       me.z - cz * look + sx * offset * 0.11,
     )
-    camera.fov += ((me.boost ? 75 : 63) - camera.fov) * (1 - Math.exp(-dt * 5))
+    camera.fov += (63 + fast * 12 - camera.fov) * (1 - Math.exp(-dt * 5))
     camera.fov = T.MathUtils.lerp(camera.fov, portrait ? 63 : 44, reveal)
     camera.updateProjectionMatrix()
     bg.position.x = camera.position.x
@@ -388,6 +374,7 @@ export function createWorld(parent, quality) {
         const plate = new T.Sprite(
           new T.SpriteMaterial({ map: label, depthWrite: false }),
         )
+        plate.layers.set(1)
         scene.add(plate)
         racers.set(p.id, {
           model,
@@ -436,10 +423,12 @@ export function createWorld(parent, quality) {
         bursts.splice(bursts.indexOf(b), 1)
       }
     }
+    deck.render(renderer, s.t)
     renderer.render(scene, camera)
   }
   function dispose() {
     window.removeEventListener('resize', resize)
+    deck.dispose()
     const resources = new Set([weave])
     scene.traverse((o) => {
       if (o.isInstancedMesh) resources.add(o)
