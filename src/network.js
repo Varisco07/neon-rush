@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v9-' + code
+const channelName = (code) => 'neonrush-moto-v10-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
@@ -16,6 +16,8 @@ export class Room {
   constructor(host, code, profile, callbacks) {
     this.host = host
     this.race = false
+    this.laps = 5
+    this.lives = 3
     this.code = code
     this.id = host ? 'host' : uid()
     this.profile = profile
@@ -159,7 +161,13 @@ export class Room {
     guest.last = now()
     if (msg.type === 'join' && this.phase === 'lobby') {
       guest.send({ type: 'welcome', id })
-      guest.send({ type: 'lobby', race: this.race, roster: this.roster })
+      guest.send({
+        type: 'lobby',
+        race: this.race,
+        laps: this.laps,
+        lives: this.lives,
+        roster: this.roster,
+      })
     }
     if (msg.type === 'input' && this.phase === 'game')
       this.inputs[id] = validInput(msg)
@@ -182,13 +190,21 @@ export class Room {
     this.broadcast({
       type: 'start',
       race: this.race,
+      laps: this.laps,
+      lives: this.lives,
       roster: this.roster,
       grid,
     })
     return true
   }
   sync() {
-    this.broadcast({ type: 'lobby', race: this.race, roster: this.roster })
+    this.broadcast({
+      type: 'lobby',
+      race: this.race,
+      laps: this.laps,
+      lives: this.lives,
+      roster: this.roster,
+    })
     this.callbacks.lobby()
   }
   remove(id, kick = false) {
@@ -243,8 +259,8 @@ export class Room {
             ].every((k) => Number.isSafeInteger(p[k]) && p[k] >= 0) ||
             p.rank < 1 ||
             p.rank > roster.length ||
-            p.lives > 3 ||
-            (!this.race && p.deaths > 3) ||
+            p.lives > (this.race ? 3 : this.lives) ||
+            (!this.race && p.deaths > this.lives) ||
             (this.race &&
               (!Number.isInteger(p.grid) ||
                 p.grid < 0 ||
@@ -267,6 +283,14 @@ export class Room {
       case 'lobby':
         this.phase = 'lobby'
         this.race = msg.race === true
+        this.laps =
+          Number.isInteger(msg.laps) && msg.laps >= 1 && msg.laps <= 20
+            ? msg.laps
+            : 5
+        this.lives =
+          Number.isInteger(msg.lives) && msg.lives >= 1 && msg.lives <= 10
+            ? msg.lives
+            : 3
         this.roster = msg.roster
         this.callbacks.lobby()
         break
@@ -281,6 +305,14 @@ export class Room {
           return
         }
         this.race = msg.race === true
+        this.laps =
+          Number.isInteger(msg.laps) && msg.laps >= 1 && msg.laps <= 20
+            ? msg.laps
+            : 5
+        this.lives =
+          Number.isInteger(msg.lives) && msg.lives >= 1 && msg.lives <= 10
+            ? msg.lives
+            : 3
         this.roster = msg.roster
         this.inputs = {}
         this.callbacks.start(msg.roster, msg.grid)

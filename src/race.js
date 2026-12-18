@@ -1,4 +1,4 @@
-import { newMatch, sampleTrail, resolveCrashes, SPEED, STEP } from './sim.js'
+import { newMatch, sampleTrail, SPEED, STEP } from './sim.js'
 import {
   energyState,
   refreshPickups,
@@ -26,9 +26,10 @@ function place(p) {
   p.a = a + Math.atan2(p.slide, p.speed || SPEED.min)
 }
 
-export function newRace(roster, grid = 0) {
+export function newRace(roster, grid = 0, laps = LAPS) {
   const s = newMatch(roster, grid)
   s.arena = circuit()
+  s.laps = laps
   s.qualifying = true
   s.pickups = []
   for (const p of s.riders) {
@@ -64,6 +65,7 @@ function formGrid(s) {
   for (const [i, p] of order.entries()) {
     if (p.retired) continue
     Object.assign(p, energyState(), gridSpot(i), {
+      completed: 0,
       grid: i + 1,
       qual: p.finish,
       finish: null,
@@ -74,7 +76,7 @@ function formGrid(s) {
       distance: 0,
       topSpeed: 0,
       life: p.life + 1,
-      grace: 3,
+      grace: 0,
       lapStart: 0,
       kick: 0,
     })
@@ -137,49 +139,73 @@ function drive(s, p, input) {
     )
       p.kick = 0.85
   }
-  const throttle = input.throttle && !input.brake
-  const cruising = throttle ? SPEED.max * (p.bot ? p.pace : 1) : SPEED.min
   const target = input.brake
-    ? SPEED.min
+    ? 0
     : p.boost
       ? SPEED.turbo
       : p.kick
         ? 77
-        : cruising
-  p.speed = Math.max(SPEED.min, p.speed)
-  p.speed += (target - p.speed) * (input.brake ? 0.16 : 0.054)
-  // Tangent assist keeps mobile controls usable. The rider chooses a line
-  // and counters outward drift, with more grip under braking.
-  const drift = clamp(bend * p.speed * p.speed * 0.115, 18)
-  // Pull away from the rail when the steering control is released.
-  const assist = (p.lane - clamp(p.lane, 13.4)) * 1.75 * (1 - Math.abs(turn))
-  p.slide += (turn * (input.brake ? 17 : 23) - drift - assist - p.slide) * 0.16
-  p.slide = clamp(p.slide, p.speed * 0.8)
-  p.lane += p.slide * STEP
-  if (Math.abs(p.lane) >= LIMIT) {
-    p.lane = clamp(p.lane, LIMIT)
-    p.slide = 0
-    p.speed = Math.max(SPEED.min, p.speed * 0.94)
+        : input.throttle
+          ? SPEED.max * (p.bot ? p.pace : 1)
+          : 0
+  p.speed +=
+    (target - p.speed) * (input.brake ? 0.16 : target > p.speed ? 0.054 : 0.035)
+  if (p.speed < 0.05) p.speed = 0
+  if (p.bot) {
+    const drift = clamp(bend * p.speed * p.speed * 0.115, 18)
+    // Pull away from the rail when the steering control is released.
+    const assist = (p.lane - clamp(p.lane, 13.4)) * 1.75 * (1 - Math.abs(turn))
+    p.slide +=
+      (turn * (input.brake ? 17 : 23) - drift - assist - p.slide) * 0.16
+    p.slide = clamp(p.slide, p.speed * 0.8)
+    p.lane += p.slide * STEP
+    if (Math.abs(p.lane) >= LIMIT) {
+      p.lane = clamp(p.lane, LIMIT)
+      p.slide = 0
+      p.speed = Math.max(SPEED.min, p.speed * 0.94)
+    }
+    const forward = Math.sqrt(Math.max(0, p.speed ** 2 - p.slide ** 2))
+    // An inside line travels fewer metres through the same bend.
+    p.progress += (forward * STEP) / Math.max(0.58, 1 - bend * p.lane)
+    p.turn = clamp(turn * 0.7 + bend * p.speed * 0.53, 1)
+
+    place(p)
+  } else {
+    // Absolute heading changes only on input. Project the velocity onto the
+    // road frame for timing, without rotating the bike along the centreline.
+    p.turn = turn
+    p.a += turn * STEP * 2.35
+    const heading = p.a - track(prev).a
+    const lateral = Math.sin(heading) * p.speed * STEP
+    const next = p.lane + lateral
+    p.lane = clamp(next, LIMIT)
+    if (Math.abs(next) > LIMIT) {
+      if (p.shield > 0) {
+        p.shield = 0
+        p.lane *= 0.85
+      } else p.speed = 0
+    } else {
+      p.progress += (Math.cos(heading) * p.speed * STEP) / (1 - bend * p.lane)
+    }
+    const pos = track(p.progress, p.lane)
+    p.x = pos.x
+    p.z = pos.z
   }
-  const forward = Math.sqrt(Math.max(0, p.speed ** 2 - p.slide ** 2))
-  // An inside line travels fewer metres through the same bend.
-  p.progress += (forward * STEP) / Math.max(0.58, 1 - bend * p.lane)
-  p.turn = clamp(turn * 0.7 + bend * p.speed * 0.53, 1)
   p.distance += p.speed * STEP
   p.topSpeed = Math.max(p.topSpeed, p.speed)
   p.survival = s.t
-  place(p)
   moveVertical(p, { height: 0 }, STEP, s.arena.launchers)
   if (!s.qualifying) collect(p, s)
   const lap = Math.floor(p.progress / LENGTH)
-  if (lap > 0 && lap > Math.floor(prev / LENGTH)) {
+  if (lap > (p.completed || 0) && lap > Math.floor(prev / LENGTH)) {
+    p.completed = lap
     const crossed =
       s.t - (STEP * (p.progress - lap * LENGTH)) / (p.progress - prev)
     if (!s.qualifying) {
       p.best = Math.min(p.best ?? Infinity, crossed - p.lapStart)
       p.lapStart = crossed
     }
-    if (s.qualifying || lap === LAPS) {
+    if (s.qualifying || lap === s.laps) {
       p.energy = p.shield = p.grace = 0
       p.boost = false
       p.power = null
@@ -199,26 +225,10 @@ export function raceStep(s, inputs) {
   for (const p of s.riders) {
     while (p.trail.length && p.trail[0].t <= s.t - s.arena.life) p.trail.shift()
     if (!p.lives || p.finish) continue
-    if (p.wait > 0) {
-      p.wait = Math.max(0, p.wait - STEP)
-      if (!p.wait) {
-        Object.assign(p, energyState(), {
-          action: p.action,
-          life: p.life + 1,
-          slide: 0,
-          kick: 0,
-          turn: 0,
-          grace: 3,
-          speed: SPEED.min,
-        })
-        place(p)
-      }
-      continue
-    }
     if (!s.qualifying) sampleTrail(p, s)
     drive(s, p, p.bot ? bot(p, s) : inputs[p.id] || {})
   }
-  if (!s.qualifying) resolveCrashes(s)
+
   if (s.riders.every((p) => p.retired || p.finish)) {
     if (s.qualifying) formGrid(s)
     else s.finished = true

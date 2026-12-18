@@ -13,17 +13,19 @@
 3. Premi **Avvia partita** o **Avvia qualifiche**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
 4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento** o **Gara con bot**.
 
+Nella lobby privata l’host sceglie modalità, bot (fino a 20 piloti complessivi), vite in Arena (1–10) e giri in Gara (1–20).
+
 ## Gara · Neo Tokyo GP
 
-Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito da 1.602 metri. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei **5 giri**.
+Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito da 1.602 metri. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei giri scelti (5 di base).
 
-La moto segue la direzione del circuito. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Il bordo ti rallenta. Le frecce dorate danno una spinta immediata. In gara trovi cinque gruppi di scudo, turbo e salto per giro. Ogni oggetto ricompare nello stesso punto dopo 2,8 secondi.
+In qualifica e in gara devi accelerare e sterzare manualmente. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Il bordo ti ferma. Lo scudo assorbe un urto. Le frecce dorate danno una spinta immediata. In gara trovi cinque gruppi di scudo, turbo e salto per giro. Ogni oggetto ricompare nello stesso punto dopo 2,8 secondi.
 
-Le scie durano **1 secondo**. Se ne tocchi una, esplodi, perdi il potenziamento e riparti in 1,8 secondi sullo stesso giro. Hai tre secondi di protezione al via e a ogni rientro. Puoi sempre terminare la corsa. Quando restano in pista solo bot, la simulazione accelera per ridurre l’attesa. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
+Le scie in Gara sono solo visive e durano un secondo. Quando restano in pista solo bot, la simulazione accelera per ridurre l’attesa. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
 
 ## Arena
 
-Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
+Ogni pilota ha tre vite di base. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Fine gara e rivincita
 
@@ -43,7 +45,7 @@ La dimensione di Neo Tokyo cresce con il numero di piloti, bot compresi. Si pass
 
 L’host sorteggia la rotazione della griglia. I piloti partono distribuiti lungo un cerchio, su traiettorie sfalsate verso il centro. Nelle gare con più di sei partecipanti i bot aspettano qualche istante prima di inseguire gli avversari. Al rientro la moto cambia posizione dando la precedenza ai punti lontani dalle scie e dagli altri piloti. Le quattro rampe viola lungo i lati permettono di scavalcare le scie anche senza l’energia salto.
 
-Dal via la moto avanza sempre ad almeno **90 km/h**. Tieni premuto **W** per raggiungere **225 km/h**. Rilascia l’acceleratore per tornare gradualmente alla velocità minima o premi **S** per rallentare più rapidamente.
+In Arena la moto avanza sempre ad almeno **90 km/h**. Tieni premuto **W** per raggiungere **225 km/h**. Rilascia l’acceleratore per tornare gradualmente alla velocità minima o premi **S** per rallentare più rapidamente.
 
 ![Scudo, turbo e salto](art/energies.webp)
 

@@ -154,7 +154,9 @@ export function match({
   notice,
 }) {
   const host = !room || room.host,
-    s = race ? newRace(roster, grid) : newMatch(roster, grid)
+    s = race
+      ? newRace(roster, grid, room?.laps)
+      : newMatch(roster, grid, room?.lives)
   let world,
     paused = false,
     dead = false,
@@ -203,7 +205,9 @@ export function match({
         COLORS[p.color] +
         '"><span>' +
         p.name +
-        '</span><b>3</b></div>',
+        '</span><b>' +
+        p.lives +
+        '</b></div>',
     )
     .join('')
   $('score').classList.toggle('many', !race && s.riders.length > 10)
@@ -399,7 +403,7 @@ export function match({
           (row[15] === null || Object.hasOwn(POWER, row[15])) &&
           Number.isInteger(row[10]) &&
           row[10] >= 0 &&
-          row[10] <= 3,
+          row[10] <= (race ? 3 : (room?.lives ?? 3)),
       ) ||
       !Array.isArray(data.pads) ||
       data.pads.length !==
@@ -583,7 +587,9 @@ export function match({
         '<small>' +
         local.name +
         '</small>' +
-        '<i>&#xe2a8;</i>'.repeat(local.lives)
+        (local.lives > 4
+          ? '<i>&#xe2a8;</i> × ' + local.lives
+          : '<i>&#xe2a8;</i>'.repeat(local.lives))
     }
     const remaining = s.riders.reduce(
       (n, rider) => n + Number(rider.lives > 0),

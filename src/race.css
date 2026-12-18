@@ -245,3 +245,40 @@
     top: 7%;
   }
 }
+.lobby .invite + .meta {
+  flex-wrap: wrap;
+}
+.rules {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  width: 100%;
+  gap: 8px;
+  margin: 6px 0;
+}
+.rules label {
+  margin: 0;
+  color: #aff4ff;
+  font: 700 14px var(--ui);
+  text-transform: uppercase;
+}
+.rules select {
+  padding: 7px 4px;
+  margin-top: 3px;
+  font: 700 16px var(--ui);
+}
+.rules select:disabled {
+  opacity: 1;
+  color: white;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lobby .rules {
+    gap: 3px;
+    margin: 0;
+  }
+  .lobby .rules select {
+    padding: 2px;
+  }
+  .lobby .invite + .meta {
+    align-content: start;
+  }
+}

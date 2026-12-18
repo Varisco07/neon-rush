@@ -1,4 +1,4 @@
-import { track, LENGTH, LAPS, HALF, timeText, LIMIT } from './circuit.js'
+import { track, LENGTH, HALF, timeText, LIMIT } from './circuit.js'
 import { raceOrder } from './race.js'
 import { COLORS } from './sim.js'
 
@@ -28,7 +28,7 @@ export function raceHud(s, local) {
   const list = raceOrder(s.riders).filter((p) => !p.retired)
   const position = list.indexOf(local) + 1
   const lap = (p) =>
-    Math.max(1, Math.min(LAPS, Math.floor(p.progress / LENGTH) + 1))
+    Math.max(1, Math.min(s.laps, Math.floor(p.progress / LENGTH) + 1))
   const q = s.qualifying
   const grid = !q && s.t < -3
   const board = $('gridBoard')
@@ -67,7 +67,7 @@ export function raceHud(s, local) {
     ? 'Qualifica · 1 giro'
     : local.finish
       ? 'Traguardo'
-      : 'Giro ' + lap(local) + ' / ' + LAPS
+      : 'Giro ' + lap(local) + ' / ' + s.laps
   rank.textContent = q
     ? timeText(local.finish ?? Math.max(0, s.t))
     : position + '° / ' + list.length
@@ -90,9 +90,9 @@ export function raceHud(s, local) {
             : local.kick > 0
               ? 'Spinta!'
               : !q && s.t - local.lapStart < 1.6 && local.best
-                ? lap(local) === LAPS
+                ? lap(local) === s.laps
                   ? 'Ultimo giro!'
-                  : 'Giro ' + lap(local) + ' / ' + LAPS
+                  : 'Giro ' + lap(local) + ' / ' + s.laps
                 : ''
     }
   }
@@ -107,7 +107,7 @@ export function raceHud(s, local) {
   if (s.t < 0 && !grid)
     $('tip').textContent = q
       ? 'Qualifica · Giro singolo'
-      : 'Gara · ' + LAPS + ' giri'
+      : 'Gara · ' + s.laps + (s.laps === 1 ? ' giro' : ' giri')
   // Update only the visible slice, and only when its content changes.
   if (compact.matches) return
   const start = Math.max(0, Math.min(position - 3, list.length - 5))

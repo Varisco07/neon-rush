@@ -55,7 +55,7 @@ export function rewards(p, draw, count) {
       'Sul podio',
       'Arriva tra i primi tre in una gara con almeno tre piloti',
     ])
-  if (p.lives === 3 && !p.deaths)
+  if (p.lives > 0 && !p.deaths)
     awards.push(['e40a', 'Intoccabile', 'Completa la gara senza esplodere'])
   if (p.kills >= 3)
     awards.push(['e1d6', 'Cacciatore', 'Infliggi almeno 3 colpi'])

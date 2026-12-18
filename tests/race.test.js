@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { raceOrder, newRace, raceStep } from '../src/race.js'
 import {
+  angle,
   LENGTH,
   LAPS,
   GRID_TIME,
@@ -41,16 +42,33 @@ test('Closed course has no reversed kerbs and all 20 grid slots are distinct', (
   assert.equal(new Set(spots.map((p) => p.progress)).size, 20)
   assert.ok(spots.every((p) => p.progress < 0 && Math.abs(p.lane) < HALF))
 })
+function steer(s) {
+  return Object.fromEntries(
+    s.riders.map((p) => {
+      const goal = track(p.progress + 12)
+      const delta = angle(Math.atan2(goal.x - p.x, p.z - goal.z) - p.a)
+      return [p.id, { throttle: true, turn: Math.sign(delta) }]
+    }),
+  )
+}
+test('Only explicit steering changes heading and idle bikes stay still', () => {
+  const s = duel(),
+    a = s.riders[1].a
+  for (let i = 0; i < 2200; i++) raceStep(s, { 1: go[1] })
+  assert.equal(s.riders[1].a, a)
+  assert.equal(s.riders[0].progress, 0)
+  assert.ok(s.riders[1].progress < LENGTH)
+})
 test('Flying lap is private and the faster rider starts first, even if they joined last', () => {
   const s = duel()
-  for (let i = 0; i < 1800; i++) raceStep(s, { 1: go[1] })
+  for (let i = 0; i < 1800; i++) raceStep(s, { 1: steer(s)[1] })
   assert.ok(s.qualifying)
   const [slow, fast] = s.riders
   const time = fast.finish
   assert.ok(time > 0 && !slow.finish)
   assert.deepEqual(s.pickups, [])
   assert.equal(fast.trail.length + slow.trail.length, 0)
-  for (let i = 0; i < 3300 && s.qualifying; i++) raceStep(s, go)
+  for (let i = 0; i < 3300 && s.qualifying; i++) raceStep(s, steer(s))
   assert.equal(s.t, -GRID_TIME)
   assert.equal(fast.qual, time)
   assert.ok(slow.qual > time)
@@ -63,7 +81,7 @@ test('Flying lap is private and the faster rider starts first, even if they join
   assert.equal(fast.finish, null)
   assert.equal(s.riders[0].deaths, 0)
 })
-test('Fresh race trails explode a rival who returns on the same lap, expired ones are safe', () => {
+test('Fresh and expired race trails do not cause crashes', () => {
   assert.equal(RACE_LIFE, 1)
   assert.equal(LIFE, 5)
   for (const age of [0.8, 1]) {
@@ -79,14 +97,15 @@ test('Fresh race trails explode a rival who returns on the same lap, expired one
       life: b.life,
     }))
     raceStep(s, go)
-    assert.equal(a.deaths, age < 1 ? 1 : 0)
-    assert.equal(b.kills, a.deaths)
-    if (age < 1) {
-      assert.ok(a.wait > 0)
-      for (let i = 0; i < 116; i++) raceStep(s, go)
-      assert.ok(a.grace > 0 && !a.wait && a.progress > 2 * LENGTH)
-    }
+    assert.equal(a.deaths, 0)
+    assert.equal(b.kills, 0)
+    assert.equal(a.wait, 0)
   }
+})
+test('Custom lap count ends the race at the selected finish line', () => {
+  const s = newRace(roster.slice(0, 2), 1, 2)
+  for (let i = 0; i < 10000 && !s.finished; i++) raceStep(s, steer(s))
+  assert.ok(s.finished && s.riders.every((p) => p.completed === 2))
 })
 test('Energy lanes recharge, boosts accelerate and only one power can be held', () => {
   const s = afterQualifying(),
@@ -103,7 +122,7 @@ test('Energy lanes recharge, boosts accelerate and only one power can be held', 
   raceStep(s, { 0: { action: 1 } })
   assert.ok(p.boost)
   assert.equal(p.power, null)
-  for (let i = 0; i < 175; i++) raceStep(s, go)
+  for (let i = 0; i < 175; i++) raceStep(s, steer(s))
   assert.equal(s.pickups[1].until, 0)
   const q = afterQualifying()
   Object.assign(q.riders[0], {
@@ -116,7 +135,7 @@ test('Energy lanes recharge, boosts accelerate and only one power can be held', 
 })
 test('20 riders finish five complete laps and the classification uses the finish line, not kills', () => {
   const s = newRace(roster, 4)
-  while (!s.finished && s.tick < 25000) raceStep(s, go)
+  while (!s.finished && s.tick < 25000) raceStep(s, steer(s))
   assert.ok(s.finished)
   assert.equal(LAPS, 5)
   assert.equal(new Set(s.riders.map((p) => p.grid)).size, 20)
@@ -133,7 +152,7 @@ test('20 riders finish five complete laps and the classification uses the finish
 test('A disconnection does not stall qualifying or the race', () => {
   const s = duel()
   Object.assign(s.riders[1], { lives: 0, retired: true })
-  for (let i = 0; i < 16000 && !s.finished; i++) raceStep(s, go)
+  for (let i = 0; i < 16000 && !s.finished; i++) raceStep(s, steer(s))
   assert.ok(s.finished)
   assert.equal(standings(s.riders)[1].retired, true)
 })

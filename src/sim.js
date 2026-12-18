@@ -125,7 +125,7 @@ export function randomGrid(previous = -1, random = Math.random) {
   if (previous < 0) return Math.floor(random() * count)
   return (previous + 1 + Math.floor(random() * (count - 1))) % count
 }
-export function newMatch(roster, grid = randomGrid()) {
+export function newMatch(roster, grid = randomGrid(), lives = 3) {
   const arena = arenaFor(roster.length)
   // In a crowd, bots follow their own lane before chasing another rider.
   // The usual look-ahead still lets them dodge an unexpected crossing.
@@ -150,7 +150,7 @@ export function newMatch(roster, grid = randomGrid()) {
       ...energyState(),
       speed: 0,
       distance: 0,
-      lives: 3,
+      lives,
       kills: 0,
       deaths: 0,
       survival: 0,
@@ -391,8 +391,7 @@ export function resolveCrashes(s) {
   const crashes = []
   for (const p of s.riders) {
     if (!p.lives || p.wait || p.finish) continue
-    const source =
-      p.obstacle || danger(s, p, p.x, p.z, s.arena.race ? 0.9 : 1.28)
+    const source = p.obstacle || danger(s, p, p.x, p.z, 1.28)
     if (!source) {
       p.blocked = null
       continue
@@ -408,11 +407,11 @@ export function resolveCrashes(s) {
     crashes.push([p, source])
   }
   for (const [p, source] of crashes) {
-    if (!s.arena.race) p.lives--
+    p.lives--
     p.deaths++
     const wall = typeof source === 'string'
     if (!wall && source !== p) source.kills++
-    p.wait = s.arena.race ? 1.8 : p.lives ? 2.45 : 0
+    p.wait = p.lives ? 2.45 : 0
     p.boost = false
     p.power = null
     p.energy = p.shield = 0
