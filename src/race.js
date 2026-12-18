@@ -1,7 +1,6 @@
 import { newMatch, sampleTrail, SPEED, STEP } from './sim.js'
 import {
   energyState,
-  refreshPickups,
   updatePower,
   collect,
   moveVertical,
@@ -225,7 +224,6 @@ export function raceStep(s, inputs) {
   s.t += STEP
   s.tick++
   if (s.t < 0) return
-  refreshPickups(s)
   for (const p of s.riders) {
     while (p.trail.length && p.trail[0].t <= s.t - s.arena.life) p.trail.shift()
     if (!p.lives || p.finish) continue

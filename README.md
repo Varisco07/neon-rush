@@ -19,7 +19,7 @@ Nella lobby privata l’host sceglie modalità, bot (fino a 20 piloti complessiv
 
 Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito da 1.602 metri. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei giri scelti (5 di base).
 
-In qualifica e in gara devi accelerare e sterzare manualmente. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Quando tocchi il bordo, la moto rimbalza verso la pista. Le frecce dorate danno una spinta immediata. In gara trovi cinque file di tre turbo per giro. Ogni oggetto ricompare nello stesso punto dopo 2,8 secondi.
+In qualifica e in gara devi accelerare e sterzare manualmente. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Quando tocchi il bordo, la moto rimbalza verso la pista. Le frecce dorate danno una spinta immediata. In gara trovi cinque file di tre turbo per giro. I turbo restano disponibili per tutti, anche per chi passa nello stesso istante. Puoi tenerne uno alla volta.
 
 Le scie in Gara sono solo visive e durano un secondo. Quando restano in pista solo bot, la simulazione accelera per ridurre l’attesa. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
 

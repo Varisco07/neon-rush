@@ -108,14 +108,14 @@ test('Custom lap count ends the race at the selected finish line', () => {
   for (let i = 0; i < 10000 && !s.finished; i++) raceStep(s, steer(s))
   assert.ok(s.finished && s.riders.every((p) => p.completed === 2))
 })
-test('Energy lanes recharge, boosts accelerate and only one power can be held', () => {
+test('Turbo lanes stay available, boosts accelerate and only one power can be held', () => {
   const s = afterQualifying(),
     p = s.riders[0]
   const pad = s.arena.pads[1]
   Object.assign(p, { progress: pad.d, lane: pad.lane })
   raceStep(s, go)
   assert.equal(p.power, 'turbo')
-  assert.ok(s.pickups[1].until > s.t)
+  assert.equal(s.pickups[1].until, 0)
   Object.assign(p, { progress: s.arena.pads[4].d, lane: 0 })
   raceStep(s, go)
   assert.equal(p.power, 'turbo')
@@ -197,4 +197,22 @@ test('Every pickup row offers three turbos', () => {
   const s = afterQualifying()
   assert.equal(s.pickups.length, 15)
   assert.ok(s.pickups.every((item) => item.type === 'turbo'))
+})
+
+test('Two riders can take the same turbo together or in succession', () => {
+  for (const delay of [0, 30]) {
+    const s = afterQualifying()
+    const pad = s.arena.pads[1]
+    const [leader, follower] = s.riders
+    const spot = { progress: pad.d, lane: pad.lane }
+    Object.assign(leader, spot)
+    for (let i = 0; i < delay; i++) raceStep(s, go)
+    Object.assign(follower, spot)
+    raceStep(s, go)
+    for (const rider of s.riders) {
+      assert.equal(rider.power, 'turbo')
+      assert.equal(rider.energy, 100)
+    }
+    assert.equal(s.pickups[1].until, 0)
+  }
 })
