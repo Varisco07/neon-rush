@@ -220,13 +220,13 @@ export function createWorld(parent, quality, layout) {
     retreat = crashed ? 1 - (1 - retreat) * Math.exp(-dt * 5) : 0
     const d =
       5.7 * retreat +
-      T.MathUtils.lerp(portrait ? 9.8 : 6.96, portrait ? 7.4 : 5.48, reveal)
+      T.MathUtils.lerp(portrait ? 11.45 : 8.15, portrait ? 7.4 : 5.48, reveal)
     const offset = (portrait ? 0.79 : 1.98) * (1 - phase) * (1 - retreat)
     shake *= Math.exp(-dt * 5)
     camera.position.set(
       me.x - sx * d + cz * offset + shake * Math.random(),
       me.y +
-        T.MathUtils.lerp(3.88 + fast * 0.78 + retreat * 2.35, 1.61, reveal) +
+        T.MathUtils.lerp(4.35 + fast * 0.78 + retreat * 2.35, 1.61, reveal) +
         shake * Math.random(),
       me.z + cz * d + sx * offset,
     )
