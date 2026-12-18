@@ -420,7 +420,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         p.trail.push({ x, z, y, life, t: s.t })
       while (
         p.trail.length > 215 ||
-        (p.trail.length && p.trail[0].t < s.t - LIFE)
+        (p.trail.length && p.trail[0].t <= s.t - LIFE)
       )
         p.trail.shift()
     })

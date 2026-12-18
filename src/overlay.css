@@ -270,6 +270,12 @@ dialog .action {
 .remove:hover {
   color: #ff5684;
 }
+/* The whole race surface handles its own gestures, including gaps
+   between the pedals. Dialogs are siblings and can still scroll and pinch. */
+#game,
+#game * {
+  touch-action: none;
+}
 #game {
   overflow: hidden;
   user-select: none;
@@ -302,7 +308,6 @@ dialog .action {
 }
 #hud button {
   pointer-events: auto;
-  touch-action: none;
 }
 #lives {
   top: 4%;

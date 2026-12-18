@@ -15,8 +15,8 @@ test('Trail uses the collision lifetime, follows elevation and leaves no bridge 
     lives: 2,
     wait: 0,
     trail: [
-      point(-10, 0, 1),
-      point(-7, 0, 1.05),
+      point(-10, 0, 6),
+      point(-7, 0, 6.05),
       point(74, 1, 9.9),
       point(77, 1, 9.95),
     ],
@@ -25,7 +25,7 @@ test('Trail uses the collision lifetime, follows elevation and leaves no bridge 
   const mesh = scene.children[0]
   const { attributes, index, drawRange } = mesh.geometry
   assert.equal(mesh.material.uniforms.duration.value, LIFE)
-  assert.equal(attributes.band.getZ(0), 9)
+  assert.equal(attributes.band.getZ(0), 4)
   assert.equal(attributes.band.getZ(index.getX(drawRange.count - 1)), 0)
   let triangles = 0
   for (let i = 0; i < drawRange.count; i += 3) {

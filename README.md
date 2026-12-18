@@ -13,7 +13,7 @@
 3. Premi **Avvia partita**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
 4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento**.
 
-Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per tutti i 10 secondi. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
+Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Fine gara e rivincita
 
@@ -53,13 +53,13 @@ Premi una volta **E** o fai **clic sinistro** per usare l’energia raccolta. Se
 | Freno | S o ↓ | FRENO |
 | Menu | Esc | Pausa |
 
-Su telefono puoi tenere premuto **GAS** con il pollice destro e scorrere tra le due frecce con il sinistro. Tocca l’icona sopra GAS per usare l’energia raccolta. Il contatore sotto le vite indica quanti piloti sono ancora in gara. Il doppio tocco non ingrandisce la pagina. Per zoomare nei menu puoi usare due dita.
+Su telefono e tablet puoi tenere premuto **GAS** con il pollice destro e scorrere tra le due frecce con il sinistro. Tocca l’icona sopra GAS per usare l’energia raccolta. Il contatore sotto le vite indica quanti piloti sono ancora in gara. Il doppio tocco non ingrandisce la pagina. Per zoomare nei menu puoi usare due dita.
 
 ## Avvio locale
 
 Usa Node.js 22.12 o successivo. Esegui `npm ci` e poi `npm run dev`. Per avviare i test delle regole esegui `npm test`. Per la versione di produzione usa `npm run build` e `npm run preview`.
 
-Dopo la build, `node checks/mobile.mjs` verifica il doppio tocco, la rotazione dello schermo, la lobby e i comandi simultanei con Chromium di Playwright.
+Dopo la build, `node checks/mobile.mjs` verifica il doppio tocco, la rotazione dello schermo, la lobby e i comandi simultanei con Chromium di Playwright. Per ripetere la prova su tablet in verticale e in orizzontale usa `node checks/tablet.mjs` per Chromium e `BROWSER=webkit node checks/tablet.mjs` per WebKit.
 
 GitHub Pages serve **main /docs**. Dopo aver modificato il codice rigenera e includi la cartella `docs` nel commit.
 

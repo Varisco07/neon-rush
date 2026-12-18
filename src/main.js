@@ -2,10 +2,12 @@ import './style.css'
 import './overlay.css'
 import './summary.css'
 import './mobile.css'
+import './touch.js'
 import { summary } from './summary.js'
 import {
   COLORS,
   KMH,
+  LIFE,
   randomGrid,
   HUES,
   COLOR_NAMES,
@@ -234,7 +236,7 @@ function help() {
   dialog(
     'Come si gioca',
     `
- <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si attenuano, ma restano pericolose per tutti i 10 secondi.</p>
+ <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si dissolvono in <strong>${LIFE} secondi</strong> e restano pericolose finché sono visibili.</p>
  <p>Hai <strong>3 vite</strong>. Evita le scie, compresa la tua, e il bordo rosa. Le rampe viola ai lati ti lanciano in aria. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
  <p>Al via la moto parte a ${KMH.min} km/h. Accelera fino a ${KMH.max} km/h o frena per tornare alla velocità minima.</p>
  <div class="touchGuide">

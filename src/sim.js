@@ -73,7 +73,7 @@ export const SPEED = {
   turbo: KMH.turbo / 3.6,
 }
 export const turnRate = (boost) => (boost ? 2.95 : 3.42)
-export const LIFE = 10
+export const LIFE = 5
 export const BOT_NAMES = [
   'Vega',
   'Kairo',
@@ -331,7 +331,7 @@ export function step(s, inputs) {
   if (s.t < 0) return
   refreshPickups(s)
   for (const p of s.riders) {
-    while (p.trail.length && p.trail[0].t < s.t - LIFE) p.trail.shift()
+    while (p.trail.length && p.trail[0].t <= s.t - LIFE) p.trail.shift()
     if (!p.lives) continue
     p.survival = s.t
     if (p.wait > 0) {

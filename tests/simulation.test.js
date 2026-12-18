@@ -183,3 +183,15 @@ test('Respawn skips the previous slot, active riders and nearby trail samples', 
   assert.equal(p.slot, target)
   assert.equal(p.speed, SPEED.min)
 })
+
+test('A trail is dangerous just before five seconds and safe just after', () => {
+  for (const age of [4.95, 5]) {
+    const game = match()
+    const [p, q] = game.riders
+    q.wait = 1 // Keep the rider off the track while its last trail expires.
+    q.trail = [9, 15].map((x) => ({ x, z: 120, t: game.t - age, life: 0 }))
+    step(game, {})
+    assert.equal(p.lives, age < 5 ? 2 : 3)
+    assert.equal(q.trail.length, age < 5 ? 2 : 0)
+  }
+})
