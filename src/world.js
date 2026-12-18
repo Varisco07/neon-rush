@@ -169,7 +169,10 @@ export function createWorld(parent, quality) {
     retreat = 0,
     shake = 0
   function resize() {
-    camera.aspect = innerWidth / innerHeight
+    // The old canvas can be wider than the new viewport during rotation.
+    const width = parent.clientWidth || document.documentElement.clientWidth
+    const height = parent.clientHeight || document.documentElement.clientHeight
+    camera.aspect = width / height
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(
       Math.min(
@@ -177,11 +180,12 @@ export function createWorld(parent, quality) {
         quality === 'low' ? 0.75 : quality === 'high' ? 2 : 1.25,
       ),
     )
-    renderer.setSize(innerWidth, innerHeight)
-    deck.resize(innerWidth, innerHeight)
+    renderer.setSize(width, height, false)
+    deck.resize(width, height)
   }
   resize()
-  window.addEventListener('resize', resize)
+  const observer = new ResizeObserver(resize)
+  observer.observe(parent)
   function explode(e, color, own, rider) {
     bursts.trigger(e, color, rider)
     if (own) shake = 0.62
@@ -198,7 +202,7 @@ export function createWorld(parent, quality) {
     const fast = T.MathUtils.smoothstep(me.speed, SPEED.min, SPEED.turbo)
     animate(s.t)
     wind(me.wait || !me.lives ? 0 : fast, dt)
-    const portrait = innerWidth < innerHeight
+    const portrait = camera.aspect < 1
     const reveal = T.MathUtils.smootherstep(-s.t, 0.28, 3)
     const phase = T.MathUtils.smoothstep(-s.t, 0.38, 3)
     // The fly-around settles into the chase view before the controls unlock.
@@ -299,7 +303,7 @@ export function createWorld(parent, quality) {
     renderer.render(scene, camera)
   }
   function dispose() {
-    window.removeEventListener('resize', resize)
+    observer.disconnect()
     bursts.dispose()
     deck.dispose()
     const resources = new Set([weave])

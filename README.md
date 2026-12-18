@@ -48,12 +48,16 @@ Premi una volta **E** o fai **clic sinistro** per usare l’energia raccolta. Se
 | Acceleratore | W oppure ↑ | GAS |
 | Sterzo | A e D oppure ← e → | Frecce |
 | Usa energia | E o clic sinistro | Simbolo dell’energia |
-| Freno | S o ↓ | — |
+| Freno | S o ↓ | FRENO |
 | Menu | Esc | Pausa |
+
+Su telefono puoi tenere premuto **GAS** con il pollice destro e scorrere tra le due frecce con il sinistro. Tocca l’icona sopra GAS per usare l’energia raccolta. Il contatore sotto le vite indica quanti piloti sono ancora in gara. Il doppio tocco non ingrandisce la pagina. Per zoomare nei menu puoi usare due dita.
 
 ## Avvio locale
 
 Usa Node.js 22.12 o successivo. Esegui `npm ci` e poi `npm run dev`. Per avviare i test delle regole esegui `npm test`. Per la versione di produzione usa `npm run build` e `npm run preview`.
+
+Dopo la build, `node checks/mobile.mjs` verifica il doppio tocco, la rotazione dello schermo, la lobby e i comandi simultanei con Chromium di Playwright.
 
 GitHub Pages serve **main /docs**. Dopo aver modificato il codice rigenera e includi la cartella `docs` nel commit.
 

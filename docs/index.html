@@ -10,9 +10,9 @@
     <title>Neon Rush · Moto Battle Arena</title>
     <link rel="icon" href="./assets/pilot-DBQ-DEbd.webp" />
     <template id="bundles"><link rel="preload" href="./assets/rush-W3_krwpi.webp" as="image" />
-    <script type="module" crossorigin src="./assets/index-CMw7Y7p-.js"></script>
+    <script type="module" crossorigin src="./assets/index-v8lzus0r.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three-uUQScPuR.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BndGHK5C.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-BEQWCcmX.css">
   </template>
           <style id="startup">body{margin:0;background:#030713}body>div{visibility:hidden}
           #loading{position:fixed;inset:0;display:grid;place-items:center;color:#23f4ff;font:italic 900 22px system-ui;letter-spacing:3px}
@@ -74,6 +74,9 @@
       <div id="scene"></div>
       <div id="hud">
         <div id="lives"></div>
+        <div id="remaining">
+          <i aria-hidden="true">&#xe4d6;</i><span></span>
+        </div>
         <button id="pause" class="square" aria-label="Menu di gara">
           <i>&#xe39e;</i>
         </button>
@@ -95,7 +98,12 @@
           <button data-key="ArrowRight" aria-label="Destra">
             <i>&#xe13a;</i>
           </button>
-          <button data-key="KeyW" aria-label="Accelera">GAS</button>
+          <button data-key="KeyS" aria-label="Frena">
+            <i aria-hidden="true">&#xe126;</i>FRENO
+          </button>
+          <button data-key="KeyW" aria-label="Accelera">
+            <i aria-hidden="true">&#xe12c;</i>GAS
+          </button>
           <button data-key="KeyE" id="activate" aria-label="Usa energia">
             <i>&#xe2de;</i>
           </button>
@@ -181,5 +189,5 @@
 		if (newer || Date.now() - checked > 6e4) resume();
 	}, true);
 	setInterval(resume, 9e4);
-})('0bc8df47422dec23')</script></body>
+})('7aa0534be8b98707')</script></body>
 </html>

@@ -159,10 +159,12 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     notice('WebGL non disponibile. Visuale dall’alto attiva.')
     world = flatWorld()
   }
-  let shownLives = -1
+  let shownLives = -1,
+    shownRemaining = -1
   const local = s.riders.find((p) => p.id === id)
   const inputs = room?.inputs || {},
     keys = new Set(),
+    touches = new Map(),
     seen = new Set()
   let lastTime = performance.now(),
     lastDraw = lastTime,
@@ -195,7 +197,9 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     control()
   }
   const control = () => {
-    const has = (...ks) => ks.some((k) => keys.has(k))
+    const held = new Set(keys)
+    for (const button of touches.values()) held.add(button.dataset.key)
+    const has = (...ks) => ks.some((k) => held.has(k))
     const input = {
       turn:
         Number(has('ArrowRight', 'KeyD')) - Number(has('ArrowLeft', 'KeyA')),
@@ -239,6 +243,8 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
   }
   const clear = () => {
     keys.clear()
+    for (const button of touches.values()) button.classList.remove('held')
+    touches.clear()
     control()
   }
   const abort = new AbortController(),
@@ -259,23 +265,63 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     },
     opts,
   )
-  for (const button of document.querySelectorAll('[data-key]')) {
-    button.addEventListener(
-      'pointerdown',
-      (e) => {
-        button.setPointerCapture(e.pointerId)
-        keys.add(button.dataset.key)
-        if (button.dataset.key === 'KeyE') activate()
-        else control()
-      },
-      opts,
-    )
-    button.addEventListener(
-      'lostpointercapture',
-      () => release({ code: button.dataset.key }),
-      opts,
-    )
+  // A second finger can hold the same pedal. Only release it when both lift.
+  const unhold = (pointerId) => {
+    const button = touches.get(pointerId)
+    if (!button) return false
+    touches.delete(pointerId)
+    if (![...touches.values()].includes(button)) button.classList.remove('held')
+    return true
   }
+  const hold = (id, button) => {
+    touches.set(id, button)
+    button.classList.add('held')
+    if (button.dataset.key === 'KeyE') activate()
+    else control()
+  }
+  const lift = (e) => {
+    if (unhold(e.pointerId)) control()
+  }
+  const touch = $('touch')
+  touch.addEventListener(
+    'pointerdown',
+    (e) => {
+      const button = e.target.closest('button[data-key]')
+      if (!button || button.disabled || e.button !== 0) return
+      button.setPointerCapture(e.pointerId)
+      hold(e.pointerId, button)
+    },
+    opts,
+  )
+  touch.addEventListener(
+    'pointermove',
+    (e) => {
+      const current = touches.get(e.pointerId)
+      if (
+        !current ||
+        e.pointerType !== 'touch' ||
+        !current.dataset.key.startsWith('Arrow')
+      )
+        return
+      const next = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest('button[data-key^="Arrow"]')
+      if (next && current !== next) {
+        unhold(e.pointerId)
+        hold(e.pointerId, next)
+      }
+    },
+    opts,
+  )
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    touch.addEventListener(name, lift, opts)
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) clear()
+    },
+    opts,
+  )
   clear()
   const round = (v) => Math.round(v * 1000) / 1000
   function snapshot() {
@@ -459,6 +505,16 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         '</small>' +
         '<i>&#xe2a8;</i>'.repeat(local.lives)
     }
+    const remaining = s.riders.reduce(
+      (n, rider) => n + Number(rider.lives > 0),
+      0,
+    )
+    if (remaining !== shownRemaining) {
+      shownRemaining = remaining
+      $('remaining').querySelector('span').textContent =
+        remaining + ' / ' + s.riders.length
+      $('remaining').ariaLabel = remaining + ' piloti ancora in gara'
+    }
     $('speed').querySelector('strong').textContent =
       local.wait || !local.lives || s.t < 0
         ? '0'
@@ -482,6 +538,10 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
           : 0
     const color = power?.color || '#9ab0c9'
     $('hud').style.setProperty('--energy', color)
+    $('speed').classList.toggle(
+      'energized',
+      !!power && !!local.lives && !local.wait,
+    )
     $('charge').style.width = fraction * 100 + '%'
     $('energyName').textContent =
       local.wait || !local.lives
@@ -577,6 +637,8 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     stop() {
       dead = true
       abort.abort()
+      for (const button of touches.values()) button.classList.remove('held')
+      touches.clear()
       clearTimeout(finish)
       clearInterval(timer)
       cancelAnimationFrame(raf)

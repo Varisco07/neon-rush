@@ -8,9 +8,13 @@
 }
 * {
   box-sizing: border-box;
+  /* Disable double-tap zoom, including inside scrollable dialogs. */
+  touch-action: manipulation;
 }
 :root {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --cyan: #23f4ff;
   --muted: #9cacc6;
   --edge: clamp(24px, 3.8vw, 88px);

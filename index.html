@@ -67,6 +67,9 @@
       <div id="scene"></div>
       <div id="hud">
         <div id="lives"></div>
+        <div id="remaining">
+          <i aria-hidden="true">&#xe4d6;</i><span></span>
+        </div>
         <button id="pause" class="square" aria-label="Menu di gara">
           <i>&#xe39e;</i>
         </button>
@@ -88,7 +91,12 @@
           <button data-key="ArrowRight" aria-label="Destra">
             <i>&#xe13a;</i>
           </button>
-          <button data-key="KeyW" aria-label="Accelera">GAS</button>
+          <button data-key="KeyS" aria-label="Frena">
+            <i aria-hidden="true">&#xe126;</i>FRENO
+          </button>
+          <button data-key="KeyW" aria-label="Accelera">
+            <i aria-hidden="true">&#xe12c;</i>GAS
+          </button>
           <button data-key="KeyE" id="activate" aria-label="Usa energia">
             <i>&#xe2de;</i>
           </button>
