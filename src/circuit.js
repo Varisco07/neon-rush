@@ -78,15 +78,15 @@ export function track(d, lane = 0) {
 export const gridSpot = (i) => ({ progress: -5 - i * 5, lane: i % 2 ? 5 : -5 })
 export function circuit() {
   const pads = []
-  for (const [i, t] of [0.065, 0.26, 0.47, 0.68, 0.9].entries()) {
-    for (const [j, lane] of [-10, 0, 10].entries()) {
+  for (const t of [0.065, 0.26, 0.47, 0.68, 0.9]) {
+    for (const lane of [-10, 0, 10]) {
       const d = t * LENGTH
       pads.push({
         ...track(d, lane),
         y: 0,
         d,
         lane,
-        type: ['shield', 'turbo', 'jump'][(j + i) % 3],
+        type: 'turbo',
       })
     }
   }

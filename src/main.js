@@ -251,7 +251,7 @@ function help() {
   dialog(
     'Come si gioca',
     `
- <p><strong>Gara · Neo Tokyo GP</strong><br>Un giro cronometrato in solitaria decide la griglia. Vince chi completa per primo i giri previsti. Tieni premuto GAS o W e sterza in ogni curva. Le scie sono solo luminose. Lo scudo assorbe un urto contro il bordo. Le frecce dorate accelerano la moto.</p>
+ <p><strong>Gara · Neo Tokyo GP</strong><br>Un giro cronometrato in solitaria decide la griglia. Vince chi completa per primo i giri previsti. Tieni premuto GAS o W e sterza in ogni curva. Le scie sono solo luminose. I bordi ti fanno rimbalzare. Ogni fila offre tre turbo. Le frecce dorate accelerano la moto.</p>
  <p><strong>Arena</strong><br>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si dissolvono in <strong>${LIFE} secondi</strong> e restano pericolose finché sono visibili.</p>
  <p>In Arena hai 3 vite di base. L’host può cambiarle. Evita le scie, compresa la tua, e il bordo rosa. Le rampe viola ai lati ti lanciano in aria. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
  <p>In Arena la moto parte a ${KMH.min} km/h. Accelera fino a ${KMH.max} km/h o frena per tornare alla velocità minima.</p>
@@ -515,7 +515,7 @@ $('pause').onclick = () => {
     room ? 'Menu di gara' : 'Pausa',
     `
  ${(room?.race ?? raceMode) ? '<p><strong>Neo Tokyo GP</strong> · Qualifica e gara. Accelera e sterza manualmente. Le scie sono innocue. Le frecce dorate ti danno una spinta.</p>' : ''}
- <p>${room ? 'La partita online continua. ' : 'Partita in pausa. '}<span class="touchGuide">Tieni premuto GAS e sterza con le frecce. Usa FRENO per rallentare. Tocca il simbolo sopra GAS per attivare l’energia.</span><span class="keyboardGuide">W per accelerare, A e D per sterzare, S per rallentare fino a ${KMH.min} km/h. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</span></p>
+ <p>${room ? 'La partita online continua. ' : 'Partita in pausa. '}<span class="touchGuide">Tieni premuto GAS e sterza con le frecce. Usa FRENO per rallentare. Tocca il simbolo sopra GAS per attivare l’energia.</span><span class="keyboardGuide">W per accelerare, A e D per sterzare, S per frenare. Premi E o fai clic sinistro per usare il potenziamento. Puoi avere una sola energia per volta.</span></p>
  ${primary('Riprendi')}
  ${room ? '' : '<button id="restart" class="line">Ricomincia</button>'}
  <button id="exit" class="line">${room?.host ? 'Esci e chiudi la lobby' : 'Torna al menu'}</button>`,

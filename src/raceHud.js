@@ -1,4 +1,4 @@
-import { track, LENGTH, HALF, timeText, LIMIT } from './circuit.js'
+import { track, LENGTH, HALF, timeText } from './circuit.js'
 import { raceOrder } from './race.js'
 import { COLORS } from './sim.js'
 
@@ -83,17 +83,13 @@ export function raceHud(s, local) {
       $('banner').textContent = q ? '' : 'Arrivo · ' + position + '°'
     } else if (!local.wait) {
       $('banner').textContent =
-        local.grace > 0
-          ? 'Scudo · ' + Math.ceil(local.grace) + ' s'
-          : Math.abs(local.lane) > LIMIT - 0.15
-            ? 'Rientra in pista'
-            : local.kick > 0
-              ? 'Spinta!'
-              : !q && s.t - local.lapStart < 1.6 && local.best
-                ? lap(local) === s.laps
-                  ? 'Ultimo giro!'
-                  : 'Giro ' + lap(local) + ' / ' + s.laps
-                : ''
+        local.kick > 0
+          ? 'Spinta!'
+          : !q && s.t - local.lapStart < 1.6 && local.best
+            ? lap(local) === s.laps
+              ? 'Ultimo giro!'
+              : 'Giro ' + lap(local) + ' / ' + s.laps
+            : ''
     }
   }
   $('lights').hidden = grid || s.t >= 0.65

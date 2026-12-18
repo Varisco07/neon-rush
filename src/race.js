@@ -171,7 +171,7 @@ function drive(s, p, input) {
 
     place(p)
   } else {
-    // Absolute heading changes only on input. Project the velocity onto the
+    // Only steering and impacts change the heading. Project the velocity onto the
     // road frame for timing, without rotating the bike along the centreline.
     p.turn = turn
     p.a += turn * STEP * 2.35
@@ -180,10 +180,14 @@ function drive(s, p, input) {
     const next = p.lane + lateral
     p.lane = clamp(next, LIMIT)
     if (Math.abs(next) > LIMIT) {
-      if (p.shield > 0) {
-        p.shield = 0
-        p.lane *= 0.85
-      } else p.speed = 0
+      // Reflect the normal velocity, preserving momentum along the rail.
+      const side = Math.sign(next)
+      const normal = Math.abs(Math.sin(heading))
+      const rebound = -side * Math.max(0.22, normal * 0.62)
+      const tangent = Math.cos(heading) * 0.92
+      p.a = track(prev).a + Math.atan2(rebound, tangent)
+      p.speed *= Math.hypot(rebound, tangent)
+      p.lane = side * (LIMIT - 0.35 - normal * 0.55)
     } else {
       p.progress += (Math.cos(heading) * p.speed * STEP) / (1 - bend * p.lane)
     }

@@ -5,6 +5,7 @@ import {
   angle,
   LENGTH,
   LAPS,
+  LIMIT,
   GRID_TIME,
   gridSpot,
   track,
@@ -51,10 +52,10 @@ function steer(s) {
     }),
   )
 }
-test('Only explicit steering changes heading and idle bikes stay still', () => {
+test('Heading stays constant away from rails and idle bikes stay still', () => {
   const s = duel(),
     a = s.riders[1].a
-  for (let i = 0; i < 2200; i++) raceStep(s, { 1: go[1] })
+  for (let i = 0; i < 90; i++) raceStep(s, { 1: go[1] })
   assert.equal(s.riders[1].a, a)
   assert.equal(s.riders[0].progress, 0)
   assert.ok(s.riders[1].progress < LENGTH)
@@ -171,4 +172,29 @@ test('Steering changes the racing line and no steering input can skip the lap', 
       (p) => p.progress > 0 && p.progress < LENGTH / 16 && !p.finish,
     ),
   )
+})
+
+test('Both rails bounce the rider inward in qualifying and racing', () => {
+  for (const s of [duel(), afterQualifying()]) {
+    for (const side of [-1, 1]) {
+      const p = s.riders[0]
+      Object.assign(p, {
+        progress: 0,
+        lane: side * (LIMIT - 0.01),
+        a: track(0).a + side * 0.7,
+        speed: 55,
+      })
+      raceStep(s, go)
+      assert.ok(p.speed > 30 && p.speed < 55)
+      assert.ok(side * Math.sin(p.a - track(0).a) < 0)
+      const lane = Math.abs(p.lane)
+      raceStep(s, go)
+      assert.ok(Math.abs(p.lane) < lane)
+    }
+  }
+})
+test('Every pickup row offers three turbos', () => {
+  const s = afterQualifying()
+  assert.equal(s.pickups.length, 15)
+  assert.ok(s.pickups.every((item) => item.type === 'turbo'))
 })
