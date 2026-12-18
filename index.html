@@ -7,6 +7,11 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#030817" />
+    <meta name="author" content="Varisco Nicoló" />
+    <meta
+      name="copyright"
+      content="© 2026 Varisco Nicoló. Tutti i diritti riservati."
+    />
     <title>Neon Rush · Moto Battle Arena</title>
     <link rel="icon" href="./art/pilot.webp" />
     <link rel="preload" href="./art/rush.webp" as="image" />
@@ -50,7 +55,20 @@
         </div>
       </main>
       <footer>
-        <button id="help"><i>&#xe3e8;</i> Come si gioca</button>
+        <button id="help" aria-label="Come si gioca">
+          <i aria-hidden="true">&#xe3e8;</i><span>Come si gioca</span>
+        </button>
+        <button
+          id="credits"
+          aria-haspopup="dialog"
+          title="Crediti e note legali"
+        >
+          <span>© 2026 Varisco Nicoló</span>
+          <span
+            ><span class="reserved">Tutti i diritti riservati · </span
+            ><b>Crediti</b></span
+          >
+        </button>
         <div id="player">
           <span class="wave" aria-hidden="true"></span>
           <span id="track">Midnight Drive</span>

@@ -7,12 +7,17 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#030817" />
+    <meta name="author" content="Varisco Nicoló" />
+    <meta
+      name="copyright"
+      content="© 2026 Varisco Nicoló. Tutti i diritti riservati."
+    />
     <title>Neon Rush · Moto Battle Arena</title>
     <link rel="icon" href="./assets/pilot-DBQ-DEbd.webp" />
     <template id="bundles"><link rel="preload" href="./assets/rush-W3_krwpi.webp" as="image" />
-    <script type="module" crossorigin src="./assets/index-v8lzus0r.js"></script>
+    <script type="module" crossorigin src="./assets/index-CFKOwTXR.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three-uUQScPuR.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BEQWCcmX.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-C-YWtFT3.css">
   </template>
           <style id="startup">body{margin:0;background:#030713}body>div{visibility:hidden}
           #loading{position:fixed;inset:0;display:grid;place-items:center;color:#23f4ff;font:italic 900 22px system-ui;letter-spacing:3px}
@@ -57,7 +62,20 @@
         </div>
       </main>
       <footer>
-        <button id="help"><i>&#xe3e8;</i> Come si gioca</button>
+        <button id="help" aria-label="Come si gioca">
+          <i aria-hidden="true">&#xe3e8;</i><span>Come si gioca</span>
+        </button>
+        <button
+          id="credits"
+          aria-haspopup="dialog"
+          title="Crediti e note legali"
+        >
+          <span>© 2026 Varisco Nicoló</span>
+          <span
+            ><span class="reserved">Tutti i diritti riservati · </span
+            ><b>Crediti</b></span
+          >
+        </button>
         <div id="player">
           <span class="wave" aria-hidden="true"></span>
           <span id="track">Midnight Drive</span>
@@ -189,5 +207,5 @@
 		if (newer || Date.now() - checked > 6e4) resume();
 	}, true);
 	setInterval(resume, 9e4);
-})('7aa0534be8b98707')</script></body>
+})('0857d4546087155d')</script></body>
 </html>

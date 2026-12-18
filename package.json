@@ -2,6 +2,8 @@
   "name": "neon-rush",
   "version": "1.0.0",
   "description": "Gioco 3D multiplayer di moto con scie al neon",
+  "author": "Varisco Nicoló",
+  "license": "UNLICENSED",
   "scripts": {
     "test": "node --test",
     "dev": "vite",

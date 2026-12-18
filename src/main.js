@@ -197,6 +197,38 @@ function settings() {
     }
   $('go').onclick = close
 }
+function credits() {
+  const licenses = [
+    ['three', 'Three.js', 'MIT'],
+    ['peerjs', 'PeerJS', 'MIT'],
+    ['phosphor', 'Phosphor Icons', 'MIT'],
+    ['orbitron', 'Orbitron', 'OFL 1.1'],
+    ['rajdhani', 'Rajdhani', 'OFL 1.1'],
+    ['barlow', 'Barlow', 'OFL 1.1'],
+    ['peerjs-dependencies', 'Dipendenze di PeerJS', 'MIT, ISC, BSD'],
+  ]
+  dialog(
+    'Crediti e note legali',
+    `<div class="byline">
+      <small>Neon Rush · Moto Battle Arena</small>
+      <strong>© 2026 Varisco Nicoló</strong>
+      Tutti i diritti riservati.
+    </div>
+    <p>Puoi giocare e condividere il link a Neon Rush. Per riprodurre, modificare o distribuire il codice o i contenuti originali del gioco serve il consenso dell’autore, salvo i casi previsti dalla legge.</p>
+    <h3>Licenze di terze parti</h3>
+    <p>Librerie, icone e caratteri restano soggetti alle rispettive licenze.</p>
+    <div class="licenses">${licenses
+      .map(
+        ([file, name, license]) =>
+          `<a href="./licenses/${file}.txt" target="_blank" rel="noopener noreferrer">${name}<span>${license}</span></a>`,
+      )
+      .join('')}</div>
+    ${primary('Chiudi')}`,
+    close,
+    'credits',
+  )
+  $('go').onclick = close
+}
 function help() {
   dialog(
     'Come si gioca',
@@ -413,6 +445,7 @@ function results(list) {
 $('profile').onclick = () => options(true)
 $('settings').onclick = settings
 $('help').onclick = help
+$('credits').onclick = credits
 $('practice').onclick = practice
 $('create').onclick = () =>
   createRoom(true, String(100000 + Math.floor(Math.random() * 900000)))

@@ -76,3 +76,9 @@ Three.js e WebGL 2 per l’arena, Web Audio per gli effetti e tre brani sintetiz
 PeerJS Cloud mette in contatto i browser. La partita è simulata dal browser dell’host a 60 passi al secondo e sincronizzata con WebRTC. Le schede dello stesso browser possono usare BroadcastChannel. Reti che limitano WebRTC o indisponibilità del servizio di segnalazione possono impedire le connessioni remote. Non esiste un server di gioco permanente. Condividi il codice solo con le persone che vuoi invitare.
 
 I caratteri e le librerie inclusi hanno le rispettive licenze in [public/licenses](public/licenses).
+
+## Copyright e licenze
+
+**© 2026 Varisco Nicoló. Tutti i diritti riservati.**
+
+Puoi giocare e condividere il link a Neon Rush. Per i contenuti originali del gioco consulta la [nota sui diritti](LICENSE). Le [licenze dei componenti di terze parti](public/licenses) sono disponibili anche nel menu principale, selezionando **Crediti**.

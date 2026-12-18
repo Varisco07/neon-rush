@@ -532,3 +532,82 @@ dialog .action {
   font-size: 0;
   background: url('/art/energies.webp') var(--pos) center / 300% 100% no-repeat;
 }
+
+dialog.credits {
+  width: min(520px, 93vw);
+}
+.credits .action {
+  margin-top: 16px;
+  height: 48px;
+}
+.credits h2 {
+  font-size: clamp(16px, 4.7vw, 22px);
+}
+.credits .byline {
+  background:
+    linear-gradient(90deg, #0d324cdc, #08132b4d),
+    url('/art/sky.webp') center 53% / cover;
+  padding: 18px;
+  border-left: 3px solid var(--cyan);
+  border-radius: 4px;
+  text-shadow: 0 2px 6px #000;
+  font-size: 14px;
+}
+.credits .byline strong {
+  display: block;
+  margin: 12px 0 4px;
+  font: 700 clamp(16px, 4.4vw, 20px) var(--heading);
+}
+.credits small {
+  color: #dcf6ff;
+  letter-spacing: 1.5px;
+}
+.credits p {
+  font-size: 15px;
+  line-height: 1.43;
+}
+.credits h3 {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.licenses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.licenses a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 12px;
+  gap: 4px;
+  background: #132440;
+  font-size: 15px;
+  color: white;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.licenses a:last-child {
+  grid-column: 1/-1;
+}
+.licenses a span {
+  color: var(--cyan);
+  font: 700 13px var(--ui);
+}
+.licenses a:hover,
+.licenses a:focus-visible {
+  background: #16425b;
+  text-decoration: underline;
+}
+@media (max-width: 465px) {
+  .licenses a:not(:last-child) {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 8px;
+    gap: 2px;
+  }
+  .credits .byline {
+    padding: 14px;
+  }
+}

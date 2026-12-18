@@ -500,7 +500,16 @@ a=extmap-allow-mixed`)!==-1){let n=t.sdp.split(`
  <div class="powerRule"><b style="color:#ffbb32"><i class="powerIcon" aria-hidden="true" style="--pos:50%"></i> Turbo</b> Raggiungi ${dr.turbo} km/h per 4 secondi.</div>
  <div class="powerRule"><b style="color:#d378ff"><i class="powerIcon" aria-hidden="true" style="--pos:100%"></i> Salto</b> Supera una scia con un salto.</div>
 
- ${ly(`Ho capito`)}`),X(`go`).onclick=sy},X(`practice`).onclick=s2,X(`create`).onclick=()=>r2(!0,String(1e5+Math.floor(Math.random()*9e5))),X(`join`).onclick=()=>uy(),X(`pause`).onclick=()=>{if(!ty)return;ty.pause(!0);let e=()=>{sy(),ty.pause(!1)};cy($?`Menu di gara`:`Pausa`,`
+ ${ly(`Ho capito`)}`),X(`go`).onclick=sy},X(`credits`).onclick=function(){cy(`Crediti e note legali`,`<div class="byline">
+      <small>Neon Rush · Moto Battle Arena</small>
+      <strong>© 2026 Varisco Nicoló</strong>
+      Tutti i diritti riservati.
+    </div>
+    <p>Puoi giocare e condividere il link a Neon Rush. Per riprodurre, modificare o distribuire il codice o i contenuti originali del gioco serve il consenso dell’autore, salvo i casi previsti dalla legge.</p>
+    <h3>Licenze di terze parti</h3>
+    <p>Librerie, icone e caratteri restano soggetti alle rispettive licenze.</p>
+    <div class="licenses">${[[`three`,`Three.js`,`MIT`],[`peerjs`,`PeerJS`,`MIT`],[`phosphor`,`Phosphor Icons`,`MIT`],[`orbitron`,`Orbitron`,`OFL 1.1`],[`rajdhani`,`Rajdhani`,`OFL 1.1`],[`barlow`,`Barlow`,`OFL 1.1`],[`peerjs-dependencies`,`Dipendenze di PeerJS`,`MIT, ISC, BSD`]].map(([e,t,n])=>`<a href="./licenses/${e}.txt" target="_blank" rel="noopener noreferrer">${t}<span>${n}</span></a>`).join(``)}</div>
+    ${ly(`Chiudi`)}`,sy,`credits`),X(`go`).onclick=sy},X(`practice`).onclick=s2,X(`create`).onclick=()=>r2(!0,String(1e5+Math.floor(Math.random()*9e5))),X(`join`).onclick=()=>uy(),X(`pause`).onclick=()=>{if(!ty)return;ty.pause(!0);let e=()=>{sy(),ty.pause(!1)};cy($?`Menu di gara`:`Pausa`,`
  <p>${$?`La partita online continua. `:`Allenamento in pausa. `}<span class="touchGuide">Tieni premuto GAS e sterza con le frecce. Usa FRENO per rallentare. Tocca il simbolo sopra GAS per attivare l’energia.</span><span class="keyboardGuide">W per accelerare, A e D per sterzare, S per rallentare fino a ${dr.min} km/h. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</span></p>
  ${ly(`Riprendi`)}
  ${$?``:`<button id="restart" class="line">Ricomincia</button>`}

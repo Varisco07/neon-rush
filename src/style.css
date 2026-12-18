@@ -542,3 +542,64 @@ footer {
     margin-top: 4svh;
   }
 }
+
+#credits {
+  min-height: 44px;
+  flex-direction: column;
+  gap: 2px;
+  color: #e4ecfc;
+  font: 700 15px/1.1 var(--ui);
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 5px #02061a;
+  white-space: nowrap;
+}
+#credits > span + span {
+  font-size: 13px;
+  color: #b6c4df;
+}
+#credits b {
+  color: var(--cyan);
+}
+#credits:hover b {
+  text-decoration: underline;
+}
+@media (min-width: 850px) {
+  footer {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  #help {
+    justify-self: start;
+  }
+  #player {
+    justify-self: end;
+  }
+}
+@media (max-width: 720px) {
+  #player #track {
+    display: none;
+  }
+  #credits {
+    font-size: 14px;
+  }
+}
+@media (max-width: 510px) {
+  #credits .reserved,
+  #player .wave,
+  #help span {
+    display: none;
+  }
+  #help {
+    min-width: 44px;
+  }
+  #credits {
+    margin-left: 42px;
+  }
+}
+@media (max-width: 348px) {
+  #credits {
+    margin-left: 0;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}
