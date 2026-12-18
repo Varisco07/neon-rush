@@ -66,7 +66,7 @@ test('Third crash eliminates the rider and ends the match', () => {
   const game = match(),
     [p] = game.riders
   p.lives = 1
-  p.z = -SIZE + 1
+  Object.assign(p, { x: 116.9, z: 60, a: Math.PI / 2 })
   step(game, {})
   assert.equal(p.lives, 0)
   assert.equal(game.finished, true)

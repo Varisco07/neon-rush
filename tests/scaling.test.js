@@ -52,12 +52,14 @@ test('Walls and respawns stay at their original scale after eliminations and acr
     step(game, {})
   }
   const p = s.riders[0]
-  assert.equal(duel.riders[0].lives, 2)
+  assert.equal(duel.riders[0].lives, 3)
+  assert.ok(Math.sin(duel.riders[0].a) < 0)
   assert.equal(p.lives, 3)
   p.x = 399
   step(s, {})
-  assert.equal(s.events[0].obstacle, 'wall')
-  assert.equal(p.lives, 2)
+  assert.equal(s.events.length, 0)
+  assert.ok(Math.sin(p.a) < 0)
+  assert.equal(p.lives, 3)
   p.wait = 0.001
   step(s, {})
   const start = s.arena.starts[p.slot]

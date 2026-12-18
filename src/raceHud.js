@@ -1,11 +1,10 @@
-import { track, LENGTH, HALF, timeText } from './circuit.js'
+import { HALF, timeText } from './circuit.js'
 import { raceOrder } from './race.js'
 import { COLORS } from './sim.js'
 
 const $ = (id) => document.getElementById(id)
 const compact = matchMedia('(pointer: coarse), (max-width: 750px)')
-const line = Array.from({ length: 220 }, (_, i) => track((i / 220) * LENGTH))
-export function route(ctx, scale) {
+export function route(ctx, scale, { radar: line, track }) {
   ctx.beginPath()
   for (const { x, z } of line) ctx.lineTo(x * scale, z * scale)
   ctx.closePath()
@@ -24,6 +23,7 @@ function row(p, place, value, local) {
   return `<div style="--c:${COLORS[p.color]}" class="${p === local ? 'mine' : ''}"><span>${place} · ${p.name}</span><b>${value}</b></div>`
 }
 export function raceHud(s, local) {
+  const { LENGTH } = s.arena
   const [stage, rank, time] = $('timing').children
   const list = raceOrder(s.riders).filter((p) => !p.retired)
   const position = list.indexOf(local) + 1
@@ -39,7 +39,7 @@ export function raceHud(s, local) {
     const key = grid ? 'grid' : complete + '/' + list.length
     if (!board.childElementCount || board.dataset.key !== key) {
       board.dataset.key = key
-      board.innerHTML = `<small>NEO TOKYO GP · QUALIFICHE</small>
+      board.innerHTML = `<small>${s.arena.name} GP · QUALIFICHE</small>
         <h2>${grid ? 'Griglia di partenza' : 'Tempi provvisori'}</h2>
         <div class="entries">${list
           .map((p, i) =>
@@ -78,6 +78,9 @@ export function raceHud(s, local) {
     : s.t < 0
       ? 'Griglia · ' + local.grid + '°'
       : timeText(local.finish ?? s.t)
+  if (s.deadline)
+    time.textContent =
+      'Fine tra ' + Math.max(0, Math.ceil(s.deadline - s.t)) + ' s'
   if (s.t >= 0.65) {
     if (local.finish) {
       $('banner').textContent = q ? '' : 'Arrivo · ' + position + '°'

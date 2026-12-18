@@ -31,7 +31,7 @@ function map(ctx, s, id, large = false) {
     const h = scale * (ramp.cross ? RAMP.halfWidth : RAMP.halfLength)
     ctx.fillRect(ramp.x * scale - w, ramp.z * scale - h, 2 * w, 2 * h)
   }
-  if (s.arena.race) route(ctx, scale)
+  if (s.arena.race) route(ctx, scale, s.arena)
   else {
     ctx.strokeStyle = '#48deff55'
     ctx.beginPath()
@@ -149,13 +149,14 @@ export function match({
   id,
   room,
   race = false,
+  index = 0,
   quality,
   onEnd,
   notice,
 }) {
   const host = !room || room.host,
     s = race
-      ? newRace(roster, grid, room?.laps)
+      ? newRace(roster, grid, room?.laps, index)
       : newMatch(roster, grid, room?.lives)
   let world,
     paused = false,
@@ -351,6 +352,7 @@ export function match({
       ...(race
         ? {
             qualifying: s.qualifying,
+            deadline: s.deadline,
             gp: s.riders.map((p) => [
               round(p.progress),
               round(p.lane),
@@ -442,6 +444,7 @@ export function match({
           until: 0,
         }))
       s.qualifying = data.qualifying
+      s.deadline = data.deadline
       data.gp.forEach(
         (
           [progress, lane, grid, qual, finish, best, lapStart, kick, retired],
@@ -692,7 +695,10 @@ export function match({
     // When every human has crossed, settle the bots without making the
     // players watch another lap. Leave the starting countdown in real time.
     const botsOnly =
-      race && s.t >= 0 && s.riders.every((p) => p.bot || p.finish || p.retired)
+      race &&
+      s.qualifying &&
+      s.t >= 0 &&
+      s.riders.every((p) => p.bot || p.finish || p.retired)
     accum += elapsed * (botsOnly ? 8 : 1)
     while (accum >= STEP && !s.finished) {
       if (race) raceStep(s, inputs)

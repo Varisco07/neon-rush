@@ -1,33 +1,18 @@
 import { newMatch, sampleTrail, SPEED, STEP } from './sim.js'
-import {
-  energyState,
-  updatePower,
-  collect,
-  moveVertical,
-} from './energy.js'
-import {
-  circuit,
-  track,
-  wrap,
-  LENGTH,
-  LAPS,
-  LIMIT,
-  GRID_TIME,
-  boosts,
-  gridSpot,
-} from './circuit.js'
+import { energyState, updatePower, collect, moveVertical } from './energy.js'
+import { circuit, LAPS, LIMIT, GRID_TIME, boosts, gridSpot } from './circuit.js'
 
 const clamp = (x, limit) => Math.max(-limit, Math.min(limit, x))
-function place(p) {
+function place(p, { track }) {
   const { x, z, a } = track(p.progress, p.lane)
   p.x = x
   p.z = z
   p.a = a + Math.atan2(p.slide, p.speed || SPEED.min)
 }
 
-export function newRace(roster, grid = 0, laps = LAPS) {
+export function newRace(roster, grid = 0, laps = LAPS, index = 0) {
   const s = newMatch(roster, grid)
-  s.arena = circuit()
+  s.arena = circuit(index)
   s.laps = laps
   s.qualifying = true
   s.pickups = []
@@ -44,7 +29,7 @@ export function newRace(roster, grid = 0, laps = LAPS) {
       kick: 0,
       pace: 0.83 + ((p.color * 7 + grid) % 13) * 0.009,
     })
-    place(p)
+    place(p, s.arena)
   }
   return s
 }
@@ -79,7 +64,7 @@ function formGrid(s) {
       lapStart: 0,
       kick: 0,
     })
-    place(p)
+    place(p, s.arena)
   }
   s.pickups = s.arena.pads.map(({ type }, pad) => ({ type, pad, until: 0 }))
   s.qualifying = false
@@ -87,6 +72,7 @@ function formGrid(s) {
 }
 
 function bot(p, s) {
+  const { track, wrap, LENGTH } = s.arena
   const d = wrap(p.progress)
   const ahead = track(d + 24).bend
   let target =
@@ -123,11 +109,15 @@ function bot(p, s) {
 }
 
 function drive(s, p, input) {
+  const { track, wrap, LENGTH } = s.arena
   const prev = p.progress,
     d = wrap(prev)
   const { bend } = track(d)
   const turn = clamp(input.turn || 0, 1)
-  if (updatePower(p, input.action, STEP)) p.powers++
+  if (updatePower(p, input.action, STEP)) {
+    p.powers++
+    if (p.air) p.kick = 1.6
+  }
   p.kick = Math.max(0, p.kick - STEP)
   for (const [at, lane] of boosts) {
     if (
@@ -168,7 +158,7 @@ function drive(s, p, input) {
     p.progress += (forward * STEP) / Math.max(0.58, 1 - bend * p.lane)
     p.turn = clamp(turn * 0.7 + bend * p.speed * 0.53, 1)
 
-    place(p)
+    place(p, s.arena)
   } else {
     // Only steering and impacts change the heading. Project the velocity onto the
     // road frame for timing, without rotating the bike along the centreline.
@@ -182,11 +172,18 @@ function drive(s, p, input) {
       // Reflect the normal velocity, preserving momentum along the rail.
       const side = Math.sign(next)
       const normal = Math.abs(Math.sin(heading))
-      const rebound = -side * Math.max(0.22, normal * 0.62)
-      const tangent = Math.cos(heading) * 0.92
+      const protectedHit = p.shield > 0
+      const restitution = protectedHit ? 1 : 0.92
+      const rebound = -side * normal * restitution
+      const tangent = Math.cos(heading)
       p.a = track(prev).a + Math.atan2(rebound, tangent)
       p.speed *= Math.hypot(rebound, tangent)
-      p.lane = side * (LIMIT - 0.35 - normal * 0.55)
+      p.lane = side * (LIMIT - Math.abs(next - side * LIMIT) * restitution)
+      p.progress += (tangent * p.speed * STEP) / (1 - bend * p.lane)
+      if (protectedHit) {
+        p.shield = 0
+        p.kick = 1.6
+      }
     } else {
       p.progress += (Math.cos(heading) * p.speed * STEP) / (1 - bend * p.lane)
     }
@@ -213,6 +210,8 @@ function drive(s, p, input) {
       p.boost = false
       p.power = null
       p.finish = crossed
+      if (!s.qualifying)
+        s.deadline = Math.min(s.deadline ?? Infinity, crossed + 30)
       p.speed = 0
       p.turn = 0
     }
@@ -224,6 +223,10 @@ export function raceStep(s, inputs) {
   s.t += STEP
   s.tick++
   if (s.t < 0) return
+  if (s.deadline && s.t >= s.deadline) {
+    s.finished = true
+    return
+  }
   for (const p of s.riders) {
     while (p.trail.length && p.trail[0].t <= s.t - s.arena.life) p.trail.shift()
     if (!p.lives || p.finish) continue

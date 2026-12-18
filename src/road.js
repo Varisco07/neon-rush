@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { HALF, LENGTH, boosts, gridSpot, track } from './circuit.js'
+import { HALF, boosts, gridSpot } from './circuit.js'
 
 // Batch the continuous barriers, kerbs, grid boxes and light strips. The metal
 // deck underneath still shows its city reflections between the markings.
-export function road(scene, texture) {
+export function road(scene, texture, { track, LENGTH, index, name }) {
   const positions = [],
     colors = []
   const ink = new T.Color()
@@ -27,8 +27,8 @@ export function road(scene, texture) {
       color,
     )
   }
-  const ice = 0x63f9ff,
-    pink = 0xff248f,
+  const ice = [0x63f9ff, 0x52ffbf, 0xffdc60][index],
+    pink = [0xff248f, 0x9476ff, 0xff571c][index],
     gold = 0xffba24,
     night = 0x11162e
   for (let d = 0; d < LENGTH; d += 3) {
@@ -113,7 +113,7 @@ export function road(scene, texture) {
       ctx.textAlign = 'center'
       ctx.font = '900 italic 56px Orbitron, sans-serif'
       ctx.fillText(
-        i ? 'NEO  TOKYO    //    0' + i : 'NEON  RUSH     •     GP',
+        i ? name.toUpperCase() + ' // 0' + i : 'NEON  RUSH     •     GP',
         512,
         86,
       )

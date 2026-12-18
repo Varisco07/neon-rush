@@ -267,6 +267,13 @@ function danger(s, p, x, z, r = 1.28, y = p.y) {
     // keeps the safe zone the same length at every speed.
     if (owner === p && b.life === p.life && p.distance - b.distance < 2.6)
       continue
+    if (
+      owner === p &&
+      s.t - p.bounceAt < 0.85 &&
+      b.t <= p.bounceAt &&
+      b.t > p.bounceAt - 1
+    )
+      continue
     if (hit(x, z, y, a, b, r)) return owner
   }
 }
@@ -361,6 +368,29 @@ export function step(s, inputs) {
     p.distance += p.speed * STEP
     p.x += Math.sin(p.a) * p.speed * STEP
     p.z -= Math.cos(p.a) * p.speed * STEP
+    // Reflect only the velocity component normal to each wall.
+    const edge = s.arena.size - 1.3
+    if (Math.abs(p.x) > edge || Math.abs(p.z) > edge) {
+      let vx = Math.sin(p.a),
+        vz = -Math.cos(p.a)
+      if (Math.abs(p.x) > edge) {
+        const side = Math.sign(p.x)
+        p.x = side * edge
+        vx = -side * Math.abs(vx) * 0.92
+      }
+      if (Math.abs(p.z) > edge) {
+        const side = Math.sign(p.z)
+        p.z = side * edge
+        vz = -side * Math.abs(vz) * 0.92
+      }
+      // Deflect square hits slightly to clear the incoming trail.
+      if (Math.abs(vx) < 0.12) vx = (vx < 0 ? -1 : 1) * 0.12
+      if (Math.abs(vz) < 0.12) vz = (vz < 0 ? -1 : 1) * 0.12
+      p.speed = Math.max(SPEED.min, p.speed * Math.min(1, Math.hypot(vx, vz)))
+      p.a = Math.atan2(vx, -vz)
+      // A perpendicular impact retraces the incoming ribbon.
+      p.bounceAt = s.t
+    }
     p.obstacle = moveVertical(p, from, STEP, s.arena.launchers)
     collect(p, s)
   }

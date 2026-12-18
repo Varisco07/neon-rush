@@ -17,15 +17,15 @@ Nella lobby privata l’host sceglie modalità, bot (fino a 20 piloti complessiv
 
 ## Gara · Neo Tokyo GP
 
-Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito da 1.602 metri. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei giri scelti (5 di base).
+Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito scelto tra Neo Tokyo, Aurora Bay e Solar Ring. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei giri scelti (5 di base).
 
-In qualifica e in gara devi accelerare e sterzare manualmente. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Quando tocchi il bordo, la moto rimbalza verso la pista. Le frecce dorate danno una spinta immediata. In gara trovi cinque file di tre turbo per giro. I turbo restano disponibili per tutti, anche per chi passa nello stesso istante. Puoi tenerne uno alla volta.
+In qualifica e in gara devi accelerare e sterzare manualmente. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Quando tocchi il bordo, la moto rimbalza verso la pista. Le frecce dorate danno una spinta immediata. In gara trovi cinque file di scudo, turbo e salto per giro. I potenziamenti restano disponibili per tutti, anche per chi passa nello stesso istante. Puoi tenerne uno alla volta.
 
-Le scie in Gara sono solo visive e durano un secondo. Quando restano in pista solo bot, la simulazione accelera per ridurre l’attesa. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
+Le scie in Gara sono solo visive e durano un secondo. Dal primo arrivo restano 30 secondi per terminare la gara. Chi non arriva in tempo è classificato per distanza percorsa con la sigla DNF. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
 
 ## Arena
 
-Ogni pilota ha tre vite di base. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
+Ogni pilota ha tre vite di base. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa. Il bordo rosa fa rimbalzare la moto senza togliere vite. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Fine gara e rivincita
 

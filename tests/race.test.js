@@ -193,10 +193,14 @@ test('Both rails bounce the rider inward in qualifying and racing', () => {
     }
   }
 })
-test('Every pickup row offers three turbos', () => {
+test('Every pickup row offers all three powers', () => {
   const s = afterQualifying()
   assert.equal(s.pickups.length, 15)
-  assert.ok(s.pickups.every((item) => item.type === 'turbo'))
+  for (let i = 0; i < 15; i += 3)
+    assert.deepEqual(
+      s.pickups.slice(i, i + 3).map((p) => p.type),
+      ['shield', 'turbo', 'jump'],
+    )
 })
 
 test('Two riders can take the same turbo together or in succession', () => {
@@ -214,5 +218,37 @@ test('Two riders can take the same turbo together or in succession', () => {
       assert.equal(rider.energy, 100)
     }
     assert.equal(s.pickups[1].until, 0)
+  }
+})
+
+test('First finish opens 30 seconds for remaining racers on each course', () => {
+  for (let index = 0; index < 3; index++) {
+    const s = newRace(roster.slice(0, 2), 1, 1, index)
+    s.riders.forEach((p, i) => (p.finish = 25 + i))
+    raceStep(s, {})
+    // release the qualifying countdown before forming the grid
+    while (s.qualifying) raceStep(s, {})
+    s.t = 25
+    const p = s.riders[0]
+    p.progress = s.arena.LENGTH - 0.1
+    p.speed = 50
+    p.a = s.arena.track(0).a
+    raceStep(s, go)
+    assert.equal(s.deadline, p.finish + 30)
+    for (let i = 0; i < 1799; i++) raceStep(s, {})
+    assert.ok(!s.finished)
+    raceStep(s, {})
+    assert.ok(s.finished)
+    assert.equal(s.riders[1].finish, null)
+  }
+})
+test('Each rider independently collects every kind of pickup', () => {
+  for (let i = 0; i < 3; i++) {
+    const s = afterQualifying(),
+      pad = s.arena.pads[i]
+    for (const p of s.riders)
+      Object.assign(p, { progress: pad.d, lane: pad.lane })
+    raceStep(s, go)
+    for (const p of s.riders) assert.equal(p.power, pad.type)
   }
 })

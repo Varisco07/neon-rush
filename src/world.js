@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { road } from './road.js'
 import { angle } from './circuit.js'
-import { solid, surface, RAMP } from './map.js'
+import { RAMP } from './map.js'
 import { energyStations, forceField, slipstream } from './effects.js'
 import { bike, loadWeave } from './bike.js'
 import { stadium } from './stadium.js'
@@ -174,7 +174,7 @@ export function createWorld(parent, quality, layout) {
   stands.scale.setScalar(layout.scale)
   scene.add(stands)
   const animate = stadium(stands, glow, texture)
-  if (layout.race) road(scene, texture)
+  if (layout.race) road(scene, texture, layout)
   const stations = energyStations(scene, glow, layout)
   const racers = new Map(),
     bursts = explosions(scene, glow, quality)
@@ -182,7 +182,7 @@ export function createWorld(parent, quality, layout) {
     follow,
     life,
     retreat = 0,
-    shake = 0
+    rotationRate = 0
   function resize() {
     // The old canvas can be wider than the new viewport during rotation.
     const width = parent.clientWidth || document.documentElement.clientWidth
@@ -209,7 +209,6 @@ export function createWorld(parent, quality, layout) {
   observer.observe(parent)
   function explode(e, color, own, rider) {
     bursts.trigger(e, color, rider)
-    if (own) shake = 0.62
   }
   function draw(s, id, dt) {
     // Keep UI text at native resolution. Only the 3D canvas adapts to load.
@@ -233,58 +232,39 @@ export function createWorld(parent, quality, layout) {
     if (follow !== id || life !== me.life) {
       retreat = 0
       yaw = me.a
+      rotationRate = 0
       follow = id
       life = me.life
     }
-    yaw += angle(me.a - yaw) * (1 - Math.exp(-dt * 12))
+    // Critically damped heading, with a fixed horizon and no lateral boom.
+    for (let remaining = dt; remaining > 0; remaining -= 1 / 120) {
+      const h = Math.min(remaining, 1 / 120)
+      const error = angle(me.a - yaw)
+      rotationRate = T.MathUtils.clamp(
+        rotationRate + (100 * error - 20 * rotationRate) * h,
+        -4.2,
+        4.2,
+      )
+      yaw += rotationRate * h
+    }
     const fast = T.MathUtils.smoothstep(me.speed, SPEED.min, SPEED.turbo)
     animate(s.t)
     wind(me.wait || !me.lives ? 0 : fast, dt)
     const portrait = camera.aspect < 1
-    const reveal = T.MathUtils.smootherstep(-s.t, 0.28, 3)
-    const phase = T.MathUtils.smoothstep(-s.t, 0.38, 3)
-    // The fly-around settles into the chase view before the controls unlock.
-    const orbit = yaw + phase * 2.51
-    const sx = Math.sin(orbit),
-      cz = Math.cos(orbit)
-    // Keep the explosion centered and pull back until the rider returns.
+    const sx = Math.sin(yaw),
+      cz = Math.cos(yaw)
     const crashed = me.wait > 0 || !me.lives
-    retreat = crashed ? 1 - (1 - retreat) * Math.exp(-dt * 5) : 0
-    const d =
-      5.7 * retreat +
-      T.MathUtils.lerp(portrait ? 11.45 : 8.15, portrait ? 7.4 : 5.48, reveal)
-    const offset = (portrait ? 0.79 : 1.98) * (1 - phase) * (1 - retreat)
-    shake *= Math.exp(-dt * 5)
+    retreat = crashed ? 1 - (1 - retreat) * Math.exp(-dt * 3) : 0
+    const d = (portrait ? 12 : 9.6) + retreat * 3
+    const height = layout.race ? 5.4 : 8.6
     camera.position.set(
-      me.x - sx * d + cz * offset + shake * Math.random(),
-      me.y +
-        T.MathUtils.lerp(4.35 + fast * 0.78 + retreat * 2.35, 1.61, reveal) +
-        shake * Math.random(),
-      me.z + cz * d + sx * offset,
+      me.x - sx * d,
+      height + me.y * 0.68 + retreat * 2,
+      me.z + cz * d,
     )
-    // Shorten the boom when the boundary or a ramp is between bike and camera.
-    const eye = me.y + 2.35
-    for (let i = 1; i <= 16; i++) {
-      const f = i / 16,
-        x = me.x + (camera.position.x - me.x) * f,
-        z = me.z + (camera.position.z - me.z) * f
-      const y = eye + (camera.position.y - eye) * f
-      if (
-        solid(x, z, 0.25, layout.size) ||
-        surface(x, z, layout.launchers).height > y - 0.12
-      ) {
-        camera.position.lerp(new T.Vector3(me.x, eye, me.z), 1 - (i - 1) / 16)
-        break
-      }
-    }
-    const look = (1 - phase) * (1 - retreat) * (portrait ? 6.6 : 5.2)
-    camera.lookAt(
-      me.x + sx * look + cz * offset * 0.11,
-      me.y + 1.53 - 0.11 * reveal + Math.sin(me.pitch) * look * 0.86,
-      me.z - cz * look + sx * offset * 0.11,
-    )
-    camera.fov += (63 + fast * 12 - camera.fov) * (1 - Math.exp(-dt * 5))
-    camera.fov = T.MathUtils.lerp(camera.fov, portrait ? 63 : 44, reveal)
+    const look = portrait ? 4 : 3.3
+    camera.lookAt(me.x + sx * look, 1.45 + me.y * 0.68, me.z - cz * look)
+    camera.fov = 67
     camera.updateProjectionMatrix()
     bg.position.x = camera.position.x
     bg.position.z = camera.position.z

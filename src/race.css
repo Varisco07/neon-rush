@@ -282,3 +282,6 @@
     align-content: start;
   }
 }
+.trackChoice{grid-column:1/-1}
+.trackBtn{width:100%;margin-top:12px}
+@media(max-height:520px){.lobby .trackChoice{display:flex;align-items:center;gap:6px}}

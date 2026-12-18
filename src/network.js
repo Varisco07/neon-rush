@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v12-' + code
+const channelName = (code) => 'neonrush-moto-v13-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
@@ -16,6 +16,7 @@ export class Room {
   constructor(host, code, profile, callbacks) {
     this.host = host
     this.race = false
+    this.index = 0
     this.laps = 5
     this.lives = 3
     this.code = code
@@ -165,6 +166,7 @@ export class Room {
         type: 'lobby',
         race: this.race,
         laps: this.laps,
+        index: this.index,
         lives: this.lives,
         roster: this.roster,
       })
@@ -191,6 +193,7 @@ export class Room {
       type: 'start',
       race: this.race,
       laps: this.laps,
+      index: this.index,
       lives: this.lives,
       roster: this.roster,
       grid,
@@ -202,6 +205,7 @@ export class Room {
       type: 'lobby',
       race: this.race,
       laps: this.laps,
+      index: this.index,
       lives: this.lives,
       roster: this.roster,
     })
@@ -283,6 +287,7 @@ export class Room {
       case 'lobby':
         this.phase = 'lobby'
         this.race = msg.race === true
+        this.index = [0, 1, 2].includes(msg.index) ? msg.index : 0
         this.laps =
           Number.isInteger(msg.laps) && msg.laps >= 1 && msg.laps <= 20
             ? msg.laps
@@ -305,6 +310,7 @@ export class Room {
           return
         }
         this.race = msg.race === true
+        this.index = [0, 1, 2].includes(msg.index) ? msg.index : 0
         this.laps =
           Number.isInteger(msg.laps) && msg.laps >= 1 && msg.laps <= 20
             ? msg.laps

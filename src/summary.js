@@ -53,7 +53,7 @@ function board(list, me) {
         ) => `<tr ${me === p ? 'aria-current="true"' : ''} style="--tone:${COLORS[p.color]}">
       <td>${p.retired ? '—' : p.rank + '°'}</td>
       <th scope="row"><span>${p.name}</span>${p.retired ? '<small>Ritiro</small>' : me === p ? '<small>Tu</small>' : ''}</th>
-      <td>${p.kills}</td><td>${'grid' in me ? timeText(p.finish) : p.lives}</td></tr>`,
+      <td>${p.kills}</td><td>${'grid' in me ? (p.finish ? timeText(p.finish) : 'DNF') : p.lives}</td></tr>`,
       )
       .join('')}
     </tbody></table></div></section>`
