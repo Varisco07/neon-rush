@@ -356,21 +356,7 @@ export function step(s, inputs) {
     p.speed += (target - p.speed) * rate
     if (Math.abs(target - p.speed) < 0.01) p.speed = target
     p.a += p.turn * STEP * turnRate(p.boost)
-    const last = p.trail.at(-1)
-    if (
-      p.speed &&
-      (!last ||
-        last.life !== p.life ||
-        (s.tick % 3 === 0 && p.distance - last.distance > 0.13))
-    )
-      p.trail.push({
-        x: p.x,
-        z: p.z,
-        y: p.y,
-        t: s.t,
-        life: p.life,
-        distance: p.distance,
-      })
+    sampleTrail(p, s)
     p.topSpeed = Math.max(p.topSpeed, p.speed)
     p.distance += p.speed * STEP
     p.x += Math.sin(p.a) * p.speed * STEP
@@ -378,11 +364,35 @@ export function step(s, inputs) {
     p.obstacle = moveVertical(p, from, STEP, s.arena.launchers)
     collect(p, s)
   }
+  resolveCrashes(s)
+  if (s.riders.filter((p) => p.lives > 0).length <= 1) s.finished = true
+}
+
+export function sampleTrail(p, s) {
+  const last = p.trail.at(-1)
+  if (
+    p.speed &&
+    (!last ||
+      last.life !== p.life ||
+      (s.tick % 3 === 0 && p.distance - last.distance > 0.13))
+  )
+    p.trail.push({
+      x: p.x,
+      z: p.z,
+      y: p.y,
+      t: s.t,
+      life: p.life,
+      distance: p.distance,
+    })
+}
+
+export function resolveCrashes(s) {
   indexTrails(s)
   const crashes = []
   for (const p of s.riders) {
-    if (!p.lives || p.wait) continue
-    const source = p.obstacle || danger(s, p, p.x, p.z)
+    if (!p.lives || p.wait || p.finish) continue
+    const source =
+      p.obstacle || danger(s, p, p.x, p.z, s.arena.race ? 0.9 : 1.28)
     if (!source) {
       p.blocked = null
       continue
@@ -398,11 +408,11 @@ export function step(s, inputs) {
     crashes.push([p, source])
   }
   for (const [p, source] of crashes) {
-    p.lives--
+    if (!s.arena.race) p.lives--
     p.deaths++
     const wall = typeof source === 'string'
     if (!wall && source !== p) source.kills++
-    p.wait = p.lives ? 2.45 : 0
+    p.wait = s.arena.race ? 1.8 : p.lives ? 2.45 : 0
     p.boost = false
     p.power = null
     p.energy = p.shield = 0
@@ -419,5 +429,4 @@ export function step(s, inputs) {
     })
   }
   s.events = s.events.filter((e) => e.t > s.t - 3)
-  if (s.riders.filter((p) => p.lives > 0).length <= 1) s.finished = true
 }

@@ -1,17 +1,22 @@
+import { raceOrder } from './race.js'
 // Final snapshot only. Keep the simulation's full precision until after ranking.
 export function standings(riders) {
-  const sorted = [...riders].sort(
-    (a, b) =>
-      Number(a.retired) - Number(b.retired) ||
-      b.lives - a.lives ||
-      b.survival - a.survival ||
-      b.kills - a.kills,
-  )
+  const race = 'progress' in riders[0]
+  const sorted = race
+    ? raceOrder(riders)
+    : [...riders].sort(
+        (a, b) =>
+          Number(a.retired) - Number(b.retired) ||
+          b.lives - a.lives ||
+          b.survival - a.survival ||
+          b.kills - a.kills,
+      )
   const draw = !sorted[0].lives
   let rank = 0
   return sorted.map((p, i) => {
     const prev = sorted[i - 1]
     if (
+      race ||
       !prev ||
       p.retired !== prev.retired ||
       p.lives !== prev.lives ||
@@ -20,6 +25,9 @@ export function standings(riders) {
     )
       rank = i + 1
     return {
+      ...(race
+        ? { finish: p.finish, qual: p.qual, grid: p.grid, best: p.best }
+        : {}),
       id: p.id,
       name: p.name,
       color: p.color,
@@ -47,8 +55,8 @@ export function rewards(p, draw, count) {
       'Sul podio',
       'Arriva tra i primi tre in una gara con almeno tre piloti',
     ])
-  if (p.lives === 3)
-    awards.push(['e40a', 'Intoccabile', 'Conserva tutte le vite'])
+  if (p.lives === 3 && !p.deaths)
+    awards.push(['e40a', 'Intoccabile', 'Completa la gara senza esplodere'])
   if (p.kills >= 3)
     awards.push(['e1d6', 'Cacciatore', 'Infliggi almeno 3 colpi'])
   if (p.topSpeed >= 300)

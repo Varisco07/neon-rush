@@ -5,9 +5,13 @@ import { POWER } from './map.js'
 export const symbols = new Image()
 symbols.src = new URL('../art/energies.webp', import.meta.url).href
 export const cells = { shield: 0, turbo: 1, jump: 2 }
-export function energyStations(scene, glow) {
-  const stations = {}
-  for (const [type, info] of Object.entries(POWER)) {
+export function energyStations(scene, glow, layout) {
+  const stations = []
+  const types = layout.race
+    ? layout.pads.map((p) => p.type)
+    : ['turbo', 'shield', 'jump']
+  for (const type of types) {
+    const info = POWER[type]
     const group = new T.Group()
     scene.add(group)
     const material = new T.MeshBasicMaterial({
@@ -95,16 +99,20 @@ export function energyStations(scene, glow) {
       }),
     )
     group.add(particles)
-    stations[type] = { group, core, emblem, g }
+    stations.push({ group, core, emblem, g })
   }
   return (s, camera) => {
-    for (const pickup of s.pickups) {
-      const { group, core, emblem, g } = stations[pickup.type]
-      group.visible = !pickup.until
+    for (const [i, { group, core, emblem, g }] of stations.entries()) {
+      const pickup = s.pickups[i]
+      group.visible = !!pickup && !pickup.until
       if (!group.visible) continue
       const pad = s.arena.pads[pickup.pad]
       group.position.set(pad.x, pad.y, pad.z)
       const distance = group.position.distanceTo(camera.position)
+      if (layout.race && distance > 160) {
+        group.visible = false
+        continue
+      }
       const size = T.MathUtils.clamp(distance * 0.086, 5.25, 10)
       emblem.scale.setScalar(size)
       emblem.material.opacity = T.MathUtils.smoothstep(distance, 7, 13)

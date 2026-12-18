@@ -3,7 +3,6 @@ import { LIFE } from './sim.js'
 
 // Three strips follow each sample: light spilling onto the ground, the
 // standing plasma sheet and a narrow horizontal cap visible from above.
-const CAPACITY = 220
 const VERTICES = 6
 const layers = {
   transparent: true,
@@ -94,19 +93,21 @@ function dynamic(geometry, name, size, count) {
   return attr
 }
 
-export function trail(scene, color, crowded, simple = false) {
+export function trail(scene, color, crowded, simple = false, life = LIFE) {
+  // Reserve only the active history plus space for extra network samples.
+  const capacity = life === LIFE ? 220 : Math.ceil(life * 22) + 6
   const g = new T.BufferGeometry()
-  const positions = dynamic(g, 'position', 3, CAPACITY * VERTICES)
-  const bands = dynamic(g, 'band', 3, CAPACITY * VERTICES)
-  const intensity = dynamic(g, 'intensity', 1, CAPACITY * VERTICES)
+  const positions = dynamic(g, 'position', 3, capacity * VERTICES)
+  const bands = dynamic(g, 'band', 3, capacity * VERTICES)
+  const intensity = dynamic(g, 'intensity', 1, capacity * VERTICES)
   const indices = new T.BufferAttribute(
-    new Uint16Array((CAPACITY - 1) * 18),
+    new Uint16Array((capacity - 1) * 18),
     1,
   ).setUsage(T.DynamicDrawUsage)
   g.setIndex(indices)
   const uniforms = {
     tint: { value: new T.Color(color) },
-    duration: { value: LIFE },
+    duration: { value: life },
     gain: { value: crowded ? 0.81 : 1 },
   }
   const mat = new T.ShaderMaterial({
@@ -124,8 +125,8 @@ export function trail(scene, color, crowded, simple = false) {
   // Stray ions drift up from the newest and dissolving sections. Sampling
   // existing trail points keeps their positions stable as the bike turns.
   const motes = new T.BufferGeometry()
-  const centers = dynamic(motes, 'position', 3, CAPACITY)
-  const seeds = dynamic(motes, 'seed', 2, CAPACITY)
+  const centers = dynamic(motes, 'position', 3, capacity)
+  const seeds = dynamic(motes, 'seed', 2, capacity)
   const dots = new T.Points(
     motes,
     new T.ShaderMaterial({
@@ -162,7 +163,7 @@ export function trail(scene, color, crowded, simple = false) {
   return (p, time) => {
     const pts = p.trail
     const alive = p.lives > 0 && !p.wait
-    const count = Math.min(CAPACITY, pts.length + Number(alive))
+    const count = Math.min(capacity, pts.length + Number(alive))
     const offset = pts.length + Number(alive) - count
     let prev = null,
       idx = 0,

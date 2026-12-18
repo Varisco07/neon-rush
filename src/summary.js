@@ -1,3 +1,4 @@
+import { timeText } from './circuit.js'
 import { rewards } from './results.js'
 import { COLORS, HUES } from './sim.js'
 
@@ -44,7 +45,7 @@ function podium(list, draw) {
 function board(list, me) {
   return `<section class="ranking"><h3>Classifica</h3>
     <div class="rows" tabindex="0" aria-label="Classifica completa">
-    <table><thead><tr><th>Pos.</th><th>Pilota</th><th>Colpi</th><th>Vite</th></tr></thead>
+    <table><thead><tr><th>Pos.</th><th>Pilota</th><th>Colpi</th><th>${'grid' in me ? 'Tempo' : 'Vite'}</th></tr></thead>
     <tbody>${list
       .map(
         (
@@ -52,7 +53,7 @@ function board(list, me) {
         ) => `<tr ${me === p ? 'aria-current="true"' : ''} style="--tone:${COLORS[p.color]}">
       <td>${p.retired ? '—' : p.rank + '°'}</td>
       <th scope="row"><span>${p.name}</span>${p.retired ? '<small>Ritiro</small>' : me === p ? '<small>Tu</small>' : ''}</th>
-      <td>${p.kills}</td><td>${p.lives}</td></tr>`,
+      <td>${p.kills}</td><td>${'grid' in me ? timeText(p.finish) : p.lives}</td></tr>`,
       )
       .join('')}
     </tbody></table></div></section>`
@@ -65,12 +66,22 @@ function stats(me, count, draw) {
     ['ed62', 'Posizione', me.rank + '°', '/ ' + count],
     ['e1d6', 'Colpi inflitti', me.kills],
     ['e916', 'Morti', me.deaths],
-    ['e492', 'Sopravvivenza', clock(me.survival)],
+    'grid' in me
+      ? ['e492', 'Griglia', me.grid + '°']
+      : ['e492', 'Sopravvivenza', clock(me.survival)],
     ['e39c', 'Distanza', number(me.distance), 'm'],
     ['e628', 'Velocità max', me.topSpeed, 'km/h'],
     ['e2de', 'Potenziamenti usati', me.powers],
   ]
-  return `<section class="performance">
+  if ('grid' in me)
+    items.splice(
+      6,
+      0,
+      ['e492', 'Qualifica', timeText(me.qual)],
+      ['e492', 'Giro veloce', timeText(me.best)],
+      ['e492', 'Tempo gara', timeText(me.finish)],
+    )
+  return `<section class="performance ${'grid' in me ? 'gpStats' : ''}">
     <div class="statHead"><h3>La tua gara</h3>
     <details class="experience"><summary>+${number(xp)} XP ${icon('e3e8')}</summary>
       <div>${Object.entries(points)
@@ -92,7 +103,7 @@ function stats(me, count, draw) {
 export function summary(list, id, room) {
   const me = list.find((p) => p.id === id)
   const draw = !list[0].lives
-  const won = me.lives > 0
+  const won = !draw && me.rank === 1
   const title = draw ? 'Pareggio' : won ? 'Vittoria!' : 'Vince ' + list[0].name
   const guest = room && !room.host
   return {
@@ -100,7 +111,7 @@ export function summary(list, id, room) {
     won,
     html: `
     <div class="ceremony">
-      <small>${icon('ea38')} Fine gara</small><small>Neo Tokyo · ${clock(list[0].survival)}</small>
+      <small>${icon('ea38')} Fine gara</small><small>${'grid' in me ? 'GP · ' + timeText(list[0].finish) : 'Neo Tokyo · ' + clock(list[0].survival)}</small>
       <div class="sparks" aria-hidden="true">${sparks}</div>
       ${podium(list, draw)}
     </div>

@@ -12,7 +12,7 @@
       name="copyright"
       content="© 2026 Varisco Nicoló. Tutti i diritti riservati."
     />
-    <title>Neon Rush · Moto Battle Arena</title>
+    <title>Neon Rush · Arena e Gara</title>
     <link rel="icon" href="./art/pilot.webp" />
     <link rel="preload" href="./art/rush.webp" as="image" />
   </head>
@@ -40,7 +40,11 @@
       <main>
         <div class="brand">
           <h1><span>NEON</span><span>RUSH</span></h1>
-          <div class="strap"><b></b> Moto Battle Arena <b></b></div>
+          <div class="modes" role="group" aria-label="Modalità">
+            <button id="arenaMode" aria-pressed="true">Arena</button>
+            <button id="raceMode" aria-pressed="false">Gara</button>
+          </div>
+          <div id="modeInfo">Sopravvivenza · 3 vite</div>
         </div>
         <div class="menu">
           <button class="action primary" id="create">
@@ -85,6 +89,9 @@
       <div id="scene"></div>
       <div id="hud">
         <div id="lives"></div>
+        <div id="timing" hidden><span></span><strong></strong><small></small></div>
+        <div id="gridBoard" hidden></div>
+        <div id="lights" hidden aria-hidden="true"></div>
         <div id="remaining">
           <i aria-hidden="true">&#xe4d6;</i><span></span>
         </div>

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { road } from './road.js'
+import { angle } from './circuit.js'
 import { solid, surface, RAMP } from './map.js'
 import { energyStations, forceField, slipstream } from './effects.js'
 import { bike, loadWeave } from './bike.js'
@@ -147,6 +149,12 @@ function arena(scene, sky, glow, metal, layout) {
   return bg
 }
 export function createWorld(parent, quality, layout) {
+  const mobile = matchMedia('(pointer: coarse)').matches
+  const adaptive = mobile && quality === 'auto'
+  if (adaptive) quality = 'low'
+  let resolution = 1.15,
+    frameTime = 0,
+    frames = 0
   const renderer = new T.WebGLRenderer({
     antialias: quality !== 'low',
     powerPreference: 'high-performance',
@@ -166,7 +174,8 @@ export function createWorld(parent, quality, layout) {
   stands.scale.setScalar(layout.scale)
   scene.add(stands)
   const animate = stadium(stands, glow, texture)
-  const stations = energyStations(scene, glow)
+  if (layout.race) road(scene, texture)
+  const stations = energyStations(scene, glow, layout)
   const racers = new Map(),
     bursts = explosions(scene, glow, quality)
   let yaw,
@@ -183,7 +192,13 @@ export function createWorld(parent, quality, layout) {
     renderer.setPixelRatio(
       Math.min(
         devicePixelRatio,
-        quality === 'low' ? 0.75 : quality === 'high' ? 2 : 1.25,
+        adaptive
+          ? Math.min(resolution, Math.sqrt(1000000 / (width * height)))
+          : quality === 'low'
+            ? 0.75
+            : quality === 'high'
+              ? 2
+              : 1.25,
       ),
     )
     renderer.setSize(width, height, false)
@@ -197,6 +212,23 @@ export function createWorld(parent, quality, layout) {
     if (own) shake = 0.62
   }
   function draw(s, id, dt) {
+    // Keep UI text at native resolution. Only the 3D canvas adapts to load.
+    if (adaptive && dt > 0 && s.t > 0) {
+      frameTime += dt
+      if (++frames === 60) {
+        const next =
+          frameTime > 1.85
+            ? Math.max(0.75, resolution - 0.2)
+            : frameTime < 1.17
+              ? Math.min(1.15, resolution + 0.1)
+              : resolution
+        if (next !== resolution) {
+          resolution = next
+          resize()
+        }
+        frameTime = frames = 0
+      }
+    }
     const me = s.riders.find((p) => p.id === id) || s.riders[0]
     if (follow !== id || life !== me.life) {
       retreat = 0
@@ -204,7 +236,7 @@ export function createWorld(parent, quality, layout) {
       follow = id
       life = me.life
     }
-    yaw += (me.a - yaw) * (1 - Math.exp(-dt * 12))
+    yaw += angle(me.a - yaw) * (1 - Math.exp(-dt * 12))
     const fast = T.MathUtils.smoothstep(me.speed, SPEED.min, SPEED.turbo)
     animate(s.t)
     wind(me.wait || !me.lives ? 0 : fast, dt)
@@ -258,6 +290,7 @@ export function createWorld(parent, quality, layout) {
     bg.position.z = camera.position.z
     stations(s, camera)
     for (const p of s.riders) {
+      if (s.qualifying && p.id !== id) continue
       if (!racers.has(p.id)) {
         const c = COLORS[p.color],
           model = bike(c, glow, sky, weave, p.id === id)
@@ -281,18 +314,25 @@ export function createWorld(parent, quality, layout) {
         racers.set(p.id, {
           model,
           field,
-          ribbon: trail(scene, c, s.riders.length > 10, quality === 'low'),
+          ribbon: trail(
+            scene,
+            c,
+            s.riders.length > 10,
+            quality === 'low',
+            layout.life,
+          ),
           plate,
         })
       }
       const { model, field, ribbon, plate } = racers.get(p.id)
-      model.visible = p.lives > 0 && !p.wait
-      field.visible = p.shield > 0 || p.grace > 0
+      model.visible = p.lives > 0 && !p.wait && (!p.finish || p.id === id)
+      field.visible = p.shield > 0 || (p.grace > 0 && s.t >= 0)
       model.position.set(p.x, p.y, p.z)
       model.rotation.order = 'YXZ'
       model.rotation.x = p.pitch
       model.rotation.y = -p.a
       const distance = model.position.distanceTo(camera.position)
+      if (mobile && distance > 150 && p.id !== id) model.visible = false
       if (model.visible) model.update(p, dt, distance)
       ribbon({ ...p, local: p.id === id }, s.t)
       plate.visible =

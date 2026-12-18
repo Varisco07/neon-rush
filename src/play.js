@@ -1,3 +1,5 @@
+import { newRace, raceStep, raceOrder } from './race.js'
+import { route, raceHud } from './raceHud.js'
 import { COLORS, SPEED, STEP, LIFE, turnRate, step, newMatch } from './sim.js'
 import { POWER, RAMP } from './map.js'
 import { symbols, cells } from './effects.js'
@@ -29,16 +31,20 @@ function map(ctx, s, id, large = false) {
     const h = scale * (ramp.cross ? RAMP.halfWidth : RAMP.halfLength)
     ctx.fillRect(ramp.x * scale - w, ramp.z * scale - h, 2 * w, 2 * h)
   }
-  ctx.strokeStyle = '#48deff55'
-  ctx.beginPath()
-  ctx.arc(0, 0, s.arena.dialRadius * scale, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.strokeStyle = '#f23799'
-  ctx.lineWidth = 2
-  ctx.strokeRect(-168, -168, 336, 336)
+  if (s.arena.race) route(ctx, scale)
+  else {
+    ctx.strokeStyle = '#48deff55'
+    ctx.beginPath()
+    ctx.arc(0, 0, s.arena.dialRadius * scale, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = '#f23799'
+    ctx.lineWidth = 2
+    ctx.strokeRect(-168, -168, 336, 336)
+  }
   const cell = symbols.naturalHeight
   for (const item of s.pickups) {
     if (item.until || !cell) continue
+    if (s.arena.race && !large) continue
     const pad = s.arena.pads[item.pad]
     const r = large ? 10 : 17
     ctx.drawImage(
@@ -73,6 +79,7 @@ function map(ctx, s, id, large = false) {
   }
   ctx.globalAlpha = 1
   for (const p of s.riders) {
+    if (s.qualifying && p.id !== id) continue
     const color = COLORS[p.color]
     ctx.strokeStyle = color
     ctx.lineWidth = large ? 1.3 : 1.9
@@ -82,7 +89,10 @@ function map(ctx, s, id, large = false) {
     for (const q of p.trail) {
       const next = Math.max(
         0.32,
-        Math.min(1, 0.32 + Math.floor((q.t + LIFE - s.t) * 2) * 0.085),
+        Math.min(
+          1,
+          0.32 + Math.floor((q.t + (s.arena.life ?? LIFE) - s.t) * 2) * 0.085,
+        ),
       )
       if (next !== opacity) {
         ctx.stroke()
@@ -97,7 +107,7 @@ function map(ctx, s, id, large = false) {
     }
     ctx.stroke()
     ctx.globalAlpha = 1
-    if (!p.lives || p.wait) continue
+    if (!p.lives || p.wait || (p.finish && p.id !== id)) continue
     ctx.save()
     ctx.translate(p.x * scale, p.z * scale)
     ctx.rotate(p.a)
@@ -133,9 +143,18 @@ function flatWorld() {
   }
 }
 // Only live transforms are sent. Remote clients reconstruct each continuous trail.
-export function match({ roster, grid, id, room, quality, onEnd, notice }) {
+export function match({
+  roster,
+  grid,
+  id,
+  room,
+  race = false,
+  quality,
+  onEnd,
+  notice,
+}) {
   const host = !room || room.host,
-    s = newMatch(roster, grid)
+    s = race ? newRace(roster, grid) : newMatch(roster, grid)
   let world,
     paused = false,
     dead = false,
@@ -152,6 +171,8 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
   }
   let shownLives = -1,
     shownRemaining = -1
+  const mobile = matchMedia('(pointer: coarse)').matches
+  let radarTime = -Infinity
   const local = s.riders.find((p) => p.id === id)
   const inputs = room?.inputs || {},
     keys = new Set(),
@@ -163,6 +184,11 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     prevSecond = 5,
     packet = 0,
     lastSent = 0
+  $('game').classList.toggle('gp', race)
+  $('timing').hidden = !race
+  $('gridBoard').hidden = true
+  $('gridBoard').replaceChildren()
+  delete $('score').dataset.rows
   $('game').hidden = false
   $('home').hidden = true
   $('feed').textContent = ''
@@ -180,7 +206,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         '</span><b>3</b></div>',
     )
     .join('')
-  $('score').classList.toggle('many', s.riders.length > 10)
+  $('score').classList.toggle('many', !race && s.riders.length > 10)
   let action = 0,
     previousPower = null
   const activate = () => {
@@ -318,6 +344,22 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
   function snapshot() {
     return {
       t: round(s.t),
+      ...(race
+        ? {
+            qualifying: s.qualifying,
+            gp: s.riders.map((p) => [
+              round(p.progress),
+              round(p.lane),
+              p.grid,
+              p.qual,
+              p.finish,
+              p.best,
+              round(p.lapStart),
+              round(p.kick),
+              p.retired,
+            ]),
+          }
+        : {}),
       pads: s.pickups.map((p) => [p.pad, round(p.until)]),
       events: s.events.filter((e) => s.t - e.t < 0.65),
       r: s.riders.map((p) => [
@@ -325,7 +367,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         round(p.z),
         round(p.a),
         round(p.speed),
-        p.turn,
+        round(p.turn),
         p.boost,
         round(p.energy),
         round(p.shield),
@@ -360,7 +402,24 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
           row[10] <= 3,
       ) ||
       !Array.isArray(data.pads) ||
-      data.pads.length !== 3 ||
+      data.pads.length !==
+        (race ? (data.qualifying ? 0 : s.arena.pads.length) : 3) ||
+      (race &&
+        (typeof data.qualifying !== 'boolean' ||
+          !Array.isArray(data.gp) ||
+          data.gp.length !== s.riders.length ||
+          !data.gp.every(
+            (row) =>
+              Array.isArray(row) &&
+              row.length === 9 &&
+              row
+                .slice(0, 8)
+                .every(
+                  (n, i) =>
+                    Number.isFinite(n) || (i >= 3 && i <= 5 && n === null),
+                ) &&
+              typeof row[8] === 'boolean',
+          ))) ||
       !data.pads.every(
         (t) =>
           Array.isArray(t) &&
@@ -371,6 +430,32 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
       !Array.isArray(data.events)
     )
       return
+    if (race) {
+      if (s.qualifying && !data.qualifying)
+        s.pickups = s.arena.pads.map(({ type }, pad) => ({
+          type,
+          pad,
+          until: 0,
+        }))
+      s.qualifying = data.qualifying
+      data.gp.forEach(
+        (
+          [progress, lane, grid, qual, finish, best, lapStart, kick, retired],
+          i,
+        ) =>
+          Object.assign(s.riders[i], {
+            progress,
+            lane,
+            grid,
+            qual,
+            finish,
+            best,
+            lapStart,
+            kick,
+            retired,
+          }),
+      )
+    }
     s.t = data.t
     data.pads.forEach(([pad, until], i) =>
       Object.assign(s.pickups[i], { pad, until }),
@@ -416,11 +501,11 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         power,
         grace,
       })
-      if (lives && !wait && s.t >= 0 && speed > 0)
+      if (!s.qualifying && !p.finish && lives && !wait && s.t >= 0 && speed > 0)
         p.trail.push({ x, z, y, life, t: s.t })
       while (
         p.trail.length > 215 ||
-        (p.trail.length && p.trail[0].t <= s.t - LIFE)
+        (p.trail.length && p.trail[0].t <= s.t - (s.arena.life ?? LIFE))
       )
         p.trail.shift()
     })
@@ -435,6 +520,10 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
       $('banner').textContent = 'Attesa host…'
       engine(0)
       return
+    }
+    if (race && local.finish && !s.qualifying) {
+      follow =
+        raceOrder(s.riders).find((p) => !p.finish && !p.retired)?.id || id
     }
     const who = s.riders.find((p) => p.id === follow)
     for (const e of s.events) {
@@ -460,7 +549,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
       follow = s.riders.find((p) => p.lives)?.id || id
     if (!s.events.length) $('feed').textContent = ''
     const second = Math.ceil(-s.t)
-    if (second !== prevSecond && second >= 0) {
+    if (second !== prevSecond && second >= 0 && second <= 3) {
       tone(second ? 420 : 890, 0.24, 0.21)
       prevSecond = second
     }
@@ -488,7 +577,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
                 ? 'Protezione rientro'
                 : ''
     $('banner').className = s.t < 0.65 ? 'count' : ''
-    if (shownLives !== local.lives) {
+    if (!race && shownLives !== local.lives) {
       shownLives = local.lives
       $('lives').innerHTML =
         '<small>' +
@@ -563,17 +652,22 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         )
       previousPower = local.power
     }
-    s.riders.forEach((p, i) => {
-      $('score').children[i].lastChild.textContent = p.lives
-    })
+    if (race) raceHud(s, local)
+    else
+      s.riders.forEach((p, i) => {
+        $('score').children[i].lastChild.textContent = p.lives
+      })
     engine(local.wait || !local.lives || s.t < 0 ? 0 : local.speed)
-    map(radar, s, follow)
+    if (!mobile || now - radarTime >= 50) {
+      map(radar, s, follow)
+      radarTime = now
+    }
     if (host || s.t < 0 || !packet) world.draw(s, follow, dt)
     else {
       const lag = Math.min(0.08, Math.max(0, (now - packet) / 1000))
       const riders = s.riders.map((p) => {
-        if (!p.lives || p.wait) return p
-        const a = p.a + lag * p.turn * turnRate(p.boost)
+        if (!p.lives || p.wait || p.finish) return p
+        const a = p.a + lag * p.turn * (race ? 1.4 : turnRate(p.boost))
         return {
           ...p,
           a,
@@ -589,10 +683,16 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     const elapsed = Math.min(0.25, (time - lastTime) / 1000)
     lastTime = time
     if (paused || dead || s.finished) return
-    accum += elapsed
+    // When every human has crossed, settle the bots without making the
+    // players watch another lap. Leave the starting countdown in real time.
+    const botsOnly =
+      race && s.t >= 0 && s.riders.every((p) => p.bot || p.finish || p.retired)
+    accum += elapsed * (botsOnly ? 8 : 1)
     while (accum >= STEP && !s.finished) {
-      step(s, inputs)
+      if (race) raceStep(s, inputs)
+      else step(s, inputs)
       accum -= STEP
+      if (botsOnly && s.t < 0) accum = 0
     }
     if (room && room.peers.size && (s.finished || time - lastSent >= 46)) {
       room.broadcast({ type: 'frame', data: snapshot() })
@@ -621,6 +721,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     left(id) {
       const p = s.riders.find((p) => p.id === id)
       if (p?.lives && !s.finished) {
+        if (race && !s.qualifying && p.finish) return
         p.retired = true
         p.lives = 0
       }

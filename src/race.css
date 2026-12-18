@@ -1,0 +1,247 @@
+#home .brand {
+  margin-bottom: 5cqw;
+}
+.modes {
+  display: flex;
+  margin: 0 2cqw;
+  padding: 4px;
+  border: 1px solid #799dba7a;
+  border-radius: 10px;
+  background: #03091bdb;
+  box-shadow: 0 5px 16px #02061a77;
+}
+.modes button {
+  flex: 1;
+  border-radius: 6px;
+  min-height: clamp(44px, 10.4cqw, 56px);
+  text-transform: uppercase;
+  font: 900 clamp(12px, 3.8cqw, 21px) var(--heading);
+  color: #c8d8ec;
+  letter-spacing: 0.07em;
+  gap: 9px;
+}
+.modes button[aria-pressed='true'] {
+  color: #66fbff;
+  background: linear-gradient(115deg, #065376b3, #132e48);
+  box-shadow: inset 0 0 0 1px #17ebffb3;
+}
+#raceMode:before {
+  content: '';
+  width: 1.35em;
+  height: 0.9em;
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0
+    0 / 0.45em 0.45em;
+  transform: skewX(-12deg);
+}
+#modeInfo {
+  text-align: center;
+  margin: 2.4cqw 0 0;
+  text-transform: uppercase;
+  font: 700 clamp(12px, 3.65cqw, 19px) var(--ui);
+  color: #e4ecfc;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 5px #000;
+}
+#game.gp #lives,
+#game.gp #remaining {
+  display: none;
+}
+#timing {
+  left: 3%;
+  top: 4%;
+  min-width: 154px;
+  border-left: 3px solid var(--tone);
+  padding: 10px 15px;
+  background: linear-gradient(110deg, #040b20f7, #081327bb);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 92% 100%, 0 100%);
+  text-transform: uppercase;
+}
+#timing span {
+  letter-spacing: 0.12em;
+  color: var(--tone);
+}
+#timing strong {
+  display: block;
+  font: 900 italic 23px/1.5 var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+#timing small {
+  color: #d8eaff;
+  letter-spacing: 0.09em;
+  font-size: 15px;
+}
+.gp #score {
+  top: calc(4% + 106px);
+}
+.gp #score div {
+  width: 205px;
+  background: #03081db5;
+}
+.gp .mine {
+  color: var(--tone);
+  box-shadow: inset 0 0 18px #25e3ff35;
+}
+.gp #banner:not(.count) {
+  font-size: clamp(16px, 2.1vw, 30px);
+  top: 22%;
+  text-shadow: 0 2px 6px #000;
+}
+#gridBoard {
+  width: min(390px, 88vw);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: clamp(12px, 3vmin, 26px);
+  border: 1px solid #32dfff85;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #081934f7, #06091afa);
+  box-shadow: 0 14px 90px #020415c2;
+  z-index: 5;
+}
+#gridBoard small {
+  color: var(--cyan);
+}
+#gridBoard h2 {
+  font: 900 italic clamp(15px, 4vmin, 22px) var(--heading);
+  text-transform: uppercase;
+  margin: 5px 0 14px;
+}
+#gridBoard strong {
+  display: block;
+  margin-top: 12px;
+  color: var(--tone);
+  font-size: 18px;
+}
+.entries {
+  position: relative;
+  max-height: min(52dvh, calc(100dvh - 130px));
+  overflow: auto;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+.entries > div {
+  border-left: 3px solid var(--c);
+  padding: 5px 10px;
+  display: flex;
+  justify-content: space-between;
+  background: #19264199;
+  margin: 2px 0;
+}
+.entries b {
+  font-variant-numeric: tabular-nums;
+}
+#gridBoard:not([hidden]) ~ #touch {
+  visibility: hidden;
+}
+.gpStats dl div:nth-child(n + 7):not(:last-child) dd {
+  font: 700 clamp(15px, 2vw, 20px) var(--ui);
+}
+@media (pointer: coarse), (max-width: 750px) {
+  #timing {
+    top: var(--top);
+    left: var(--left);
+    padding: 6px 10px;
+    min-width: 120px;
+  }
+  #timing strong {
+    font-size: clamp(15px, 4.3vw, 20px);
+  }
+  #timing span,
+  #timing small {
+    font-size: 12px;
+  }
+  .gp #banner:not(.count) {
+    top: 25%;
+    width: 60%;
+    font-size: 15px;
+  }
+  .gp #feed {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #home .brand {
+    margin-bottom: 2cqw;
+  }
+  #home h1 {
+    font-size: min(21cqw, 11dvh);
+    margin-bottom: 3cqw;
+  }
+  #modeInfo {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  .modes {
+    padding: 2px;
+  }
+  .modes button {
+    min-height: clamp(34px, 10.8dvh, 44px);
+  }
+  .gp #banner:not(.count) {
+    top: 19%;
+    width: 43%;
+  }
+  #gridBoard h2 {
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  #home #modeInfo {
+    display: none;
+  }
+  #home h1 {
+    font-size: min(18cqw, 9.5dvh);
+  }
+  #home .menu {
+    gap: 4px;
+  }
+  .modes button {
+    gap: 5px;
+    font-size: 11px;
+  }
+  #home .train {
+    min-height: 35px;
+  }
+}
+#game:not(.gp) #lights {
+  display: none;
+}
+#lights {
+  --bulb: #ff2959;
+  left: 50%;
+  top: 6%;
+  transform: translateX(-50%);
+  width: clamp(115px, 23vw, 216px);
+  aspect-ratio: 5;
+  background: linear-gradient(
+    to right,
+    var(--bulb) var(--lit),
+    #354466 var(--lit)
+  );
+  mask: radial-gradient(circle, #000 48%, transparent 53%) 0 0/20% 100% repeat-x;
+}
+#lights.go {
+  --bulb: #40ff92;
+}
+#game #gridBoard .entries,
+#game #gridBoard .entries * {
+  touch-action: pan-y;
+}
+@media (min-height: 521px) {
+  .gp #banner.count {
+    top: 24%;
+  }
+}
+@media (orientation: portrait) {
+  #lights {
+    top: 18%;
+  }
+  .gp #banner.count {
+    top: 29%;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #lights {
+    top: 7%;
+  }
+}

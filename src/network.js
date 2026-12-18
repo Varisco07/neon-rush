@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v8-' + code
+const channelName = (code) => 'neonrush-moto-v9-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({
@@ -15,6 +15,7 @@ const validInput = (m) => ({
 export class Room {
   constructor(host, code, profile, callbacks) {
     this.host = host
+    this.race = false
     this.code = code
     this.id = host ? 'host' : uid()
     this.profile = profile
@@ -158,7 +159,7 @@ export class Room {
     guest.last = now()
     if (msg.type === 'join' && this.phase === 'lobby') {
       guest.send({ type: 'welcome', id })
-      guest.send({ type: 'lobby', roster: this.roster })
+      guest.send({ type: 'lobby', race: this.race, roster: this.roster })
     }
     if (msg.type === 'input' && this.phase === 'game')
       this.inputs[id] = validInput(msg)
@@ -178,11 +179,16 @@ export class Room {
     this.phase = 'game'
     this.inputs = {}
     this.requests.clear()
-    this.broadcast({ type: 'start', roster: this.roster, grid })
+    this.broadcast({
+      type: 'start',
+      race: this.race,
+      roster: this.roster,
+      grid,
+    })
     return true
   }
   sync() {
-    this.broadcast({ type: 'lobby', roster: this.roster })
+    this.broadcast({ type: 'lobby', race: this.race, roster: this.roster })
     this.callbacks.lobby()
   }
   remove(id, kick = false) {
@@ -238,7 +244,14 @@ export class Room {
             p.rank < 1 ||
             p.rank > roster.length ||
             p.lives > 3 ||
-            p.deaths > 3
+            (!this.race && p.deaths > 3) ||
+            (this.race &&
+              (!Number.isInteger(p.grid) ||
+                p.grid < 0 ||
+                p.grid > MAX_PLAYERS ||
+                ![p.qual, p.best, p.finish].every(
+                  (t) => t === null || (Number.isFinite(t) && t >= 0),
+                )))
           ) {
             this.fail('Risultati non validi.')
             return
@@ -253,6 +266,7 @@ export class Room {
         break
       case 'lobby':
         this.phase = 'lobby'
+        this.race = msg.race === true
         this.roster = msg.roster
         this.callbacks.lobby()
         break
@@ -266,6 +280,7 @@ export class Room {
           this.fail('Griglia di partenza non valida.')
           return
         }
+        this.race = msg.race === true
         this.roster = msg.roster
         this.inputs = {}
         this.callbacks.start(msg.roster, msg.grid)

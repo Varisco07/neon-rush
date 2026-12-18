@@ -20,6 +20,10 @@ export function refreshPickups(s) {
   const { pads } = s.arena
   for (const pickup of s.pickups) {
     if (!pickup.until || pickup.until > s.t) continue
+    if (s.arena.race) {
+      pickup.until = 0
+      continue
+    }
     const available = pads
       .map((_, i) => i)
       .filter(
@@ -50,7 +54,7 @@ export function collect(p, s) {
       continue
     p.power = item.type
     if (p.power === 'turbo') p.energy = 100
-    item.until = s.t + 18 + Math.random() * 14
+    item.until = s.t + (s.arena.race ? 2.8 : 18 + Math.random() * 14)
     return
   }
 }

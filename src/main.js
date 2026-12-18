@@ -3,6 +3,8 @@ import './overlay.css'
 import './summary.css'
 import './mobile.css'
 import './touch.js'
+import './race.css'
+import { LAPS, RACE_LIFE } from './circuit.js'
 import { summary } from './summary.js'
 import {
   COLORS,
@@ -46,6 +48,19 @@ const avatar = (c) =>
   '"></span>'
 const icon = (code) => '<i aria-hidden="true">&#x' + code + ';</i>'
 let room, game, back, toastTimer, networkState
+let raceMode = false
+function chooseMode(race) {
+  raceMode = race
+  $('arenaMode').setAttribute('aria-pressed', String(!race))
+  $('raceMode').setAttribute('aria-pressed', String(race))
+  $('modeInfo').textContent = race
+    ? 'Qualifica + ' + LAPS + ' giri'
+    : 'Sopravvivenza · 3 vite'
+  $('practice').innerHTML =
+    icon('e26e') + (race ? 'Gara con bot' : 'Allenamento')
+}
+$('arenaMode').onclick = () => chooseMode(false)
+$('raceMode').onclick = () => chooseMode(true)
 function save() {
   $('nick').textContent = profile.name
   $('profile').style.cssText = tint(profile.color)
@@ -236,7 +251,8 @@ function help() {
   dialog(
     'Come si gioca',
     `
- <p>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si dissolvono in <strong>${LIFE} secondi</strong> e restano pericolose finché sono visibili.</p>
+ <p><strong>Gara · Neo Tokyo GP</strong><br>Un giro cronometrato in solitaria decide la griglia. Poi vinci completando per primo ${LAPS} giri. La moto segue la curva, tu scegli la traiettoria. Stringi all’interno e passa sulle frecce dorate per accelerare. Il bordo rallenta. In gara le scie durano ${RACE_LIFE} secondo. Dopo un’esplosione rientri sul posto senza perdere il giro.</p>
+ <p><strong>Arena</strong><br>Taglia la strada agli avversari. Se una moto tocca la tua scia, esplode e perde una vita. Le scie si dissolvono in <strong>${LIFE} secondi</strong> e restano pericolose finché sono visibili.</p>
  <p>Hai <strong>3 vite</strong>. Evita le scie, compresa la tua, e il bordo rosa. Le rampe viola ai lati ti lanciano in aria. Dopo ogni rientro hai un breve scudo. Vince l’ultimo pilota in gara.</p>
  <p>Al via la moto parte a ${KMH.min} km/h. Accelera fino a ${KMH.max} km/h o frena per tornare alla velocità minima.</p>
  <div class="touchGuide">
@@ -309,8 +325,10 @@ function createRoom(host, code) {
       },
     },
   )
-  if (host) lobby()
-  else $('cancel').onclick = () => leave()
+  if (host) {
+    room.race = raceMode
+    lobby()
+  } else $('cancel').onclick = () => leave()
 }
 async function copy(value) {
   try {
@@ -343,7 +361,7 @@ function lobby() {
    <button id="number" aria-label="Copia codice"><small>Codice squadra</small><b>${code}</b>${icon('e1ca')}</button>
    <button id="link">${icon('e2e2')} Copia link</button>
   </div>
-  <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small id="arenaSize">Neo Tokyo · ${width} × ${width} m</small></div>
+  <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small id="arenaSize">${room.race ? 'Gara · Qualifica + ' + LAPS + ' giri' : 'Neo Tokyo · ' + width + ' × ' + width + ' m'}</small></div>
   <div class="meta"><h3>Piloti &nbsp; ${roster.length}/${MAX_PLAYERS}</h3>${host ? '<button id="bot">' + icon('e762') + ' Aggiungi bot</button>' : ''}</div>
   <div class="roster">${roster
     .map(
@@ -355,7 +373,7 @@ function lobby() {
    ${host && i ? '<button class="remove" data-index="' + i + '" aria-label="Rimuovi ' + p.name + '">' + icon('e4f6') + '</button>' : ''}</div>`,
     )
     .join('')}</div>
-  ${host ? primary('Avvia partita') : '<p>In attesa che l’host avvii la partita…</p>'}
+  ${host ? primary(room.race ? 'Avvia qualifiche' : 'Avvia partita') : '<p>In attesa che l’host avvii la partita…</p>'}
   <button class="line" id="exit">${icon('e42a')} ${host ? 'Chiudi' : 'Lascia'} lobby</button>`,
     confirmLeave,
     'lobby',
@@ -406,6 +424,7 @@ function start(roster, grid = randomGrid(lastGrid)) {
     id: room?.id || 'host',
     roster,
     grid,
+    race: room?.race ?? raceMode,
     quality: profile.quality,
     onEnd: results,
     notice,
@@ -464,7 +483,8 @@ $('pause').onclick = () => {
   dialog(
     room ? 'Menu di gara' : 'Pausa',
     `
- <p>${room ? 'La partita online continua. ' : 'Allenamento in pausa. '}<span class="touchGuide">Tieni premuto GAS e sterza con le frecce. Usa FRENO per rallentare. Tocca il simbolo sopra GAS per attivare l’energia.</span><span class="keyboardGuide">W per accelerare, A e D per sterzare, S per rallentare fino a ${KMH.min} km/h. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</span></p>
+ ${(room?.race ?? raceMode) ? '<p><strong>Neo Tokyo GP</strong> · Un giro di qualifica e cinque di gara. Sterza per stringere le curve ed evitare le scie. Le frecce dorate ti danno una spinta.</p>' : ''}
+ <p>${room ? 'La partita online continua. ' : 'Partita in pausa. '}<span class="touchGuide">Tieni premuto GAS e sterza con le frecce. Usa FRENO per rallentare. Tocca il simbolo sopra GAS per attivare l’energia.</span><span class="keyboardGuide">W per accelerare, A e D per sterzare, S per rallentare fino a ${KMH.min} km/h. Premi E o fai clic sinistro per usare lo scudo, il turbo o il salto. Puoi avere una sola energia per volta.</span></p>
  ${primary('Riprendi')}
  ${room ? '' : '<button id="restart" class="line">Ricomincia</button>'}
  <button id="exit" class="line">${room?.host ? 'Esci e chiudi la lobby' : 'Torna al menu'}</button>`,

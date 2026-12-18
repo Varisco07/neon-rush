@@ -1,6 +1,6 @@
 # neon-rush
 
-**Neon Rush · Moto Battle Arena** è un gioco di sopravvivenza 3D per 2–20 piloti, con allenamento contro cinque bot.
+**Neon Rush** è un gioco di moto 3D per 2–20 piloti. Puoi scegliere fra Arena e Gara, anche contro cinque bot.
 
 [Gioca su GitHub Pages](https://varisco07.github.io/neon-rush/)
 
@@ -9,23 +9,33 @@
 ## In pista
 
 1. Premi sul casco per scegliere nome e colore. Trascina la moto per vedere il modello 3D da ogni lato. Se il colore è già occupato, la lobby ne assegna uno libero.
-2. Scegli **Crea lobby**. Attendi lo stato **Online** e condividi il link o il codice a sei cifre. Puoi aggiungere bot o rimuovere piloti.
-3. Premi **Avvia partita**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
-4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento**.
+2. Seleziona **Arena** o **Gara** prima di premere **Crea lobby**. Attendi lo stato **Online** e condividi il link o il codice a sei cifre. Puoi aggiungere bot o rimuovere piloti.
+3. Premi **Avvia partita** o **Avvia qualifiche**. L’host deve mantenere la scheda aperta e in primo piano. Se esce, la stanza si chiude.
+4. Per entrare con un codice usa **Entra in lobby**. Per giocare da solo scegli **Allenamento** o **Gara con bot**.
+
+## Gara · Neo Tokyo GP
+
+Durante le qualifiche ogni pilota ha un giro cronometrato sul circuito da 1.602 metri. I piloti corrono contemporaneamente su pista libera, senza scie né oggetti da raccogliere. La griglia a due colonne segue i tempi dal più veloce al più lento. Dopo il semaforo vince chi taglia per primo il traguardo dei **5 giri**.
+
+La moto segue la direzione del circuito. Usa lo sterzo per scegliere la traiettoria, contrastare la spinta verso l’esterno e superare. Il bordo ti rallenta. Le frecce dorate danno una spinta immediata. In gara trovi cinque gruppi di scudo, turbo e salto per giro. Ogni oggetto ricompare nello stesso punto dopo 2,8 secondi.
+
+Le scie durano **1 secondo**. Se ne tocchi una, esplodi, perdi il potenziamento e riparti in 1,8 secondi sullo stesso giro. Hai tre secondi di protezione al via e a ogni rientro. Puoi sempre terminare la corsa. Quando restano in pista solo bot, la simulazione accelera per ridurre l’attesa. La classifica segue l’ordine di arrivo. Il riepilogo personale include qualifica, posizione in griglia, giro più veloce e tempo totale. La rivincita riparte dalle qualifiche.
+
+## Arena
 
 Ogni pilota ha tre vite. Perdi una vita se tocchi una scia, anche la tua, o ti schianti contro il fianco di una rampa o il bordo rosa. Le scie si dissolvono gradualmente e restano pericolose per **5 secondi**. Al rientro hai una breve protezione dalle scie. Vince l’ultimo pilota rimasto.
 
 ## Fine gara e rivincita
 
-Il podio premia l’ultimo pilota rimasto. Gli eliminati sono ordinati per tempo di sopravvivenza e, a parità di tempo, per colpi inflitti. Chi si ritira finisce in fondo. Se gli ultimi piloti perdono l’ultima vita nello stesso istante, condividono il primo posto senza un vincitore.
+In Arena il podio premia l’ultimo pilota rimasto. Gli eliminati sono ordinati per tempo di sopravvivenza e, a parità di tempo, per colpi inflitti. Chi si ritira finisce in fondo. Se gli ultimi piloti perdono l’ultima vita nello stesso istante, condividono il primo posto senza un vincitore.
 
 Il tempo va dal via all’eliminazione o al termine della gara, incluse le attese di rientro. La distanza e la velocità di punta tengono conto di tutte e tre le vite. Contano solo i potenziamenti attivati.
 
 Ogni gara conclusa vale 25 XP, più 20 per colpo e 5 per potenziamento usato. I primi tre ricevono altri 50, 25 e 10 XP rispettivamente. In caso di pareggio finale, i primi ricevono 25 XP ciascuno. Seleziona gli XP per leggere il dettaglio e il totale salvato per nome pilota in questo browser.
 
-Puoi ottenere **Campione** vincendo, **Sul podio** arrivando tra i primi tre senza vincere in una gara con almeno tre piloti, **Intoccabile** conservando le tre vite, **Cacciatore** infliggendo almeno tre colpi, **Supersonico** raggiungendo 300 km/h, **Sovraccarico** attivando tre potenziamenti e **Maratoneta** percorrendo 2 km.
+Puoi ottenere **Campione** vincendo, **Sul podio** arrivando tra i primi tre senza vincere in una gara con almeno tre piloti, **Intoccabile** senza esplodere, **Cacciatore** infliggendo almeno tre colpi, **Supersonico** raggiungendo 300 km/h, **Sovraccarico** attivando tre potenziamenti e **Maratoneta** percorrendo 2 km.
 
-**Rivincita** riavvia l’allenamento o permette all’host di ripartire subito con i piloti ancora connessi e gli stessi bot. I colori e il codice restano invariati. Viene sorteggiata una nuova griglia. Gli ospiti possono chiedere la rivincita all’host.
+**Rivincita** riavvia l’allenamento o permette all’host di ripartire subito con i piloti ancora connessi e gli stessi bot. I colori e il codice restano invariati. In Arena viene sorteggiata una nuova griglia. Gli ospiti possono chiedere la rivincita all’host.
 
 ## Neo Tokyo
 
@@ -37,7 +47,7 @@ Dal via la moto avanza sempre ad almeno **90 km/h**. Tieni premuto **W** per rag
 
 ![Scudo, turbo e salto](art/energies.webp)
 
-Il radar indica i tre punti energia. Passa nel cerchio per raccoglierne uno. **Puoi avere una sola energia per volta.** Finché la conservi o il suo effetto è attivo, le altre restano disponibili per gli avversari. Ogni punto ricompare altrove dopo 18–32 secondi.
+In Arena il radar indica i tre punti energia. Passa nel cerchio per raccoglierne uno. **Puoi avere una sola energia per volta.** Finché la conservi o il suo effetto è attivo, le altre restano disponibili per gli avversari. In Arena ogni punto ricompare altrove dopo 18–32 secondi.
 
 - **Scudo azzurro** — assorbe il primo contatto con una scia. Scade dopo 15 secondi.
 - **Turbo dorato** — porta la moto fino a 324 km/h e si consuma in 4 secondi, senza ricarica automatica.
