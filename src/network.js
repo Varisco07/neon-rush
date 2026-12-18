@@ -1,6 +1,6 @@
 import Peer from 'peerjs'
 import { addPilot, clean, COLORS, MAX_PLAYERS } from './sim.js'
-const channelName = (code) => 'neonrush-moto-v6-' + code
+const channelName = (code) => 'neonrush-moto-v7-' + code
 const uid = () => Math.random().toString(36).slice(2, 12)
 const now = () => performance.now()
 const validInput = (m) => ({

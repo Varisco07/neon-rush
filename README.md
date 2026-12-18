@@ -29,7 +29,9 @@ Puoi ottenere **Campione** vincendo, **Sul podio** arrivando tra i primi tre sen
 
 ## Neo Tokyo
 
-L’arena aperta misura 316 × 316 metri. L’host sorteggia la griglia di partenza. I piloti partono rivolti verso il centro. Al rientro la moto cambia posizione dando la precedenza ai punti lontani dalle scie e dagli altri piloti. Le quattro rampe viola lungo i lati permettono di scavalcare le scie anche senza l’energia salto.
+La dimensione di Neo Tokyo cresce con il numero di piloti, bot compresi. Si passa da 316 × 316 metri in duello a 448 × 448 con 10 piloti e 800 × 800 con 20. La lobby mostra le dimensioni aggiornate. Al via i confini restano fissi fino a fine gara, anche dopo eliminazioni e disconnessioni. La rivincita usa il nuovo numero di partecipanti.
+
+L’host sorteggia la rotazione della griglia. I piloti partono distribuiti lungo un cerchio, su traiettorie sfalsate verso il centro. Nelle gare con più di sei partecipanti i bot aspettano qualche istante prima di inseguire gli avversari. Al rientro la moto cambia posizione dando la precedenza ai punti lontani dalle scie e dagli altri piloti. Le quattro rampe viola lungo i lati permettono di scavalcare le scie anche senza l’energia salto.
 
 Dal via la moto avanza sempre ad almeno **90 km/h**. Tieni premuto **W** per raggiungere **225 km/h**. Rilascia l’acceleratore per tornare gradualmente alla velocità minima o premi **S** per rallentare più rapidamente.
 

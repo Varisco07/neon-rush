@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newMatch, addPilot, step, SPEED, STEP, SIZE } from '../src/sim.js'
+import { newMatch, addPilot, step, SPEED, STEP } from '../src/sim.js'
 import { standings, rewards } from '../src/results.js'
 
 function setup(n = 3) {
@@ -16,7 +16,7 @@ test('Round stats ignore countdown, accumulate across respawns and freeze after 
   assert.equal(p.survival, 0)
   assert.equal(p.distance, 0)
   s.t = 0
-  p.z = SIZE - 1
+  p.z = s.arena.size - 1
   p.a = Math.PI
   step(s, { 0: { throttle: true } })
   const initialDistance = p.distance
@@ -29,7 +29,7 @@ test('Round stats ignore countdown, accumulate across respawns and freeze after 
   assert.equal(p.distance, initialDistance + SPEED.min * STEP)
   assert.equal(p.topSpeed, peak)
   p.lives = 1
-  p.z = SIZE - 1
+  p.z = s.arena.size - 1
   p.a = Math.PI
   step(s, {})
   assert.equal(p.lives, 0)

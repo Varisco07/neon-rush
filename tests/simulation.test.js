@@ -114,7 +114,7 @@ test('Both pilots meet near the center with room to steer in an unattended duel'
   assert.equal(q.power, 'jump')
   assert.ok(game.riders.every((p) => p.lives === 3))
 })
-test('All 20 start lanes allow at least 1.8 seconds to steer even at full throttle', () => {
+test('All 20 start lanes allow at least 5 seconds to steer even at full throttle', () => {
   const roster = []
   for (let i = 0; i < 20; i++) addPilot(roster, 'r' + i, 'Test', i)
   const game = newMatch(roster)
@@ -122,7 +122,7 @@ test('All 20 start lanes allow at least 1.8 seconds to steer even at full thrott
   const inputs = Object.fromEntries(
     roster.map((p) => [p.id, { throttle: true }]),
   )
-  for (let i = 0; i < 108; i++) step(game, inputs)
+  for (let i = 0; i < 300; i++) step(game, inputs)
   assert.ok(game.riders.every((p) => p.lives === 3))
 })
 test('Steering a complete circle across the own trail costs a life, not a kill', () => {
@@ -173,13 +173,13 @@ test('Host and guest share twenty distinct rotated grids and rematches move ever
 test('Respawn skips the previous slot, active riders and nearby trail samples', () => {
   const g = match(),
     [p, q] = g.riders
-  const { riders: slots } = newMatch(
-    Array.from({ length: 20 }, (_, i) => ({ id: String(i) })),
-    0,
-  )
+  const available = g.arena.starts
+    .map((_, i) => i)
+    .filter((i) => i !== p.slot && i !== q.slot)
+  const target = available.pop()
   p.wait = 0.001
-  q.trail = slots.slice(2, 19).map(({ x, z }) => ({ x, z, life: -1, t: g.t }))
+  q.trail = available.map((i) => ({ ...g.arena.starts[i], life: -1, t: g.t }))
   step(g, {})
-  assert.equal(p.slot, slots[19].slot)
+  assert.equal(p.slot, target)
   assert.equal(p.speed, SPEED.min)
 })

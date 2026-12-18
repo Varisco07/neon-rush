@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { POWER, PADS } from './map.js'
+import { POWER } from './map.js'
 
 // The same transparent image supplies the world, minimap and touch control.
 export const symbols = new Image()
@@ -102,7 +102,7 @@ export function energyStations(scene, glow) {
       const { group, core, emblem, g } = stations[pickup.type]
       group.visible = !pickup.until
       if (!group.visible) continue
-      const pad = PADS[pickup.pad]
+      const pad = s.arena.pads[pickup.pad]
       group.position.set(pad.x, pad.y, pad.z)
       const distance = group.position.distanceTo(camera.position)
       const size = T.MathUtils.clamp(distance * 0.086, 5.25, 10)

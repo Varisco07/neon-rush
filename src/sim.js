@@ -52,10 +52,9 @@ import {
   SIZE,
   solid,
   surface,
-  STARTS,
-  GRID_ORDER,
+  arenaFor,
+  GRID_SLOTS,
   newPickups,
-  PADS,
 } from './map.js'
 import {
   energyState,
@@ -122,17 +121,32 @@ export function addPilot(roster, id, name, preferred, bot = false) {
 }
 // A single rotation is chosen by the host and shared before countdown.
 export function randomGrid(previous = -1, random = Math.random) {
-  const count = STARTS.length
+  const count = GRID_SLOTS
   if (previous < 0) return Math.floor(random() * count)
   return (previous + 1 + Math.floor(random() * (count - 1))) % count
 }
 export function newMatch(roster, grid = randomGrid()) {
+  const arena = arenaFor(roster.length)
+  // In a crowd, bots follow their own lane before chasing another rider.
+  // The usual look-ahead still lets them dodge an unexpected crossing.
+  const launchTime = Math.min(2.5, (roster.length - 6) * 0.18)
   const riders = roster.map((p, i) => {
-    const slot = (GRID_ORDER[i] + grid) % STARTS.length
+    const slot =
+      (Math.floor((i * GRID_SLOTS) / roster.length) + grid) % GRID_SLOTS
+    const start = arena.starts[slot]
+    const goal =
+      p.bot && launchTime > 0
+        ? {
+            x: start.x + Math.sin(start.a) * arena.size,
+            z: start.z - Math.cos(start.a) * arena.size,
+            until: launchTime,
+          }
+        : null
     return {
       ...p,
       slot,
-      ...STARTS[slot],
+      ...start,
+      goal,
       ...energyState(),
       speed: 0,
       distance: 0,
@@ -151,6 +165,7 @@ export function newMatch(roster, grid = randomGrid()) {
   })
   return {
     riders,
+    arena,
     t: -3,
     finished: false,
     events: [],
@@ -164,7 +179,7 @@ function spawn(p, s) {
   let best = -1,
     fallback
   const clear = []
-  for (const [slot, option] of STARTS.entries()) {
+  for (const [slot, option] of s.arena.starts.entries()) {
     if (slot === p.slot) continue
     let clearance = Infinity
     for (const other of s.riders) {
@@ -188,7 +203,7 @@ function spawn(p, s) {
   const slot = clear.length
     ? clear[Math.floor(Math.random() * clear.length)]
     : fallback
-  Object.assign(p, STARTS[slot], { slot })
+  Object.assign(p, s.arena.starts[slot], { slot })
   Object.assign(p, {
     speed: SPEED.min,
     turn: 0,
@@ -240,7 +255,7 @@ function indexTrails(s) {
   }
 }
 function danger(s, p, x, z, r = 1.28, y = p.y) {
-  const obstacle = solid(x, z, r)
+  const obstacle = solid(x, z, r, s.arena.size)
   if (obstacle) return obstacle
   const bucket = s.cells.get(cell(x) * 128 + cell(z))
   if (!bucket) return
@@ -261,7 +276,7 @@ function autopilot(p, s) {
     const target = foes[Math.floor(Math.random() * foes.length)]
     const closest = s.pickups
       .filter((e) => !e.until)
-      .map((e) => PADS[e.pad])
+      .map((e) => s.arena.pads[e.pad])
       .sort((a, b) => dist(p, a) - dist(p, b))[0]
     const lead = target ? Math.random() * 43 : 0
     p.goal = {
@@ -289,7 +304,7 @@ function autopilot(p, s) {
       z -= Math.cos(a) * 2.65
       // Project each sample onto the road, so a climb looks different
       // from striking a ramp side or crossing a trail during a jump.
-      const next = surface(x, z).height
+      const next = surface(x, z, s.arena.launchers).height
       if (next > y + 0.65) break
       y = Math.max(next, y - 0.92)
       if (danger(s, p, x, z, 2.4, y)) break
@@ -328,7 +343,7 @@ export function step(s, inputs) {
     const input = (p.bot ? p.ai : inputs[p.id]) || {}
     p.turn = Math.max(-1, Math.min(1, input.turn || 0))
     if (updatePower(p, input.action, STEP)) p.powers++
-    const from = surface(p.x, p.z)
+    const from = surface(p.x, p.z, s.arena.launchers)
     const target = input.brake
       ? SPEED.min
       : p.boost
@@ -360,7 +375,7 @@ export function step(s, inputs) {
     p.distance += p.speed * STEP
     p.x += Math.sin(p.a) * p.speed * STEP
     p.z -= Math.cos(p.a) * p.speed * STEP
-    p.obstacle = moveVertical(p, from, STEP)
+    p.obstacle = moveVertical(p, from, STEP, s.arena.launchers)
     collect(p, s)
   }
   indexTrails(s)

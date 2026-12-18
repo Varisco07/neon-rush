@@ -15,6 +15,7 @@ import {
   addPilot,
 } from './sim.js'
 import { Room } from './network.js'
+import { arenaSize } from './map.js'
 import { garage } from './world.js'
 import { match } from './play.js'
 import { setupAudio, setVolume, finishSound } from './audio.js'
@@ -332,6 +333,7 @@ function addBot(roster) {
 }
 function lobby() {
   const { host, roster, code } = room
+  const width = 2 * arenaSize(roster.length)
   dialog(
     'Lobby',
     `
@@ -339,7 +341,7 @@ function lobby() {
    <button id="number" aria-label="Copia codice"><small>Codice squadra</small><b>${code}</b>${icon('e1ca')}</button>
    <button id="link">${icon('e2e2')} Copia link</button>
   </div>
-  <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small>Neo Tokyo · 3 vite</small></div>
+  <div class="meta"><small id="net">${host ? networkState : 'Connesso'}</small><small id="arenaSize">Neo Tokyo · ${width} × ${width} m</small></div>
   <div class="meta"><h3>Piloti &nbsp; ${roster.length}/${MAX_PLAYERS}</h3>${host ? '<button id="bot">' + icon('e762') + ' Aggiungi bot</button>' : ''}</div>
   <div class="roster">${roster
     .map(

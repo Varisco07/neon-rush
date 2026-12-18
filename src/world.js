@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { solid, surface, launchers, RAMP } from './map.js'
+import { solid, surface, RAMP } from './map.js'
 import { energyStations, forceField, slipstream } from './effects.js'
 import { bike, loadWeave } from './bike.js'
 import { stadium } from './stadium.js'
 import { raceDeck } from './deck.js'
 import { trail } from './trail.js'
 import { explosions } from './burst.js'
-import { SIZE, COLORS, SPEED } from './sim.js'
+import { COLORS, SPEED } from './sim.js'
 const sky = new T.TextureLoader().load(
   new URL('../art/sky.webp', import.meta.url).href,
 )
@@ -24,7 +24,8 @@ function texture(w, h, draw) {
   t.colorSpace = T.SRGBColorSpace
   return t
 }
-function arena(scene, sky, glow, metal) {
+function arena(scene, sky, glow, metal, layout) {
+  const { size, scale, launchers } = layout
   const bg = new T.Mesh(
     new T.CylinderGeometry(630, 630, 420, 120, 1, true),
     new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }),
@@ -47,7 +48,8 @@ function arena(scene, sky, glow, metal) {
   cap.rotation.x = Math.PI / 2
   cap.position.y = 210
   bg.add(cap)
-  bg.position.y = 115
+  bg.scale.setScalar(scale)
+  bg.position.y = 115 * scale
   bg.rotation.y = 0.95
   scene.add(bg)
   function box(parent, w, h, d, x, y, z, c) {
@@ -77,19 +79,19 @@ function arena(scene, sky, glow, metal) {
     }
   })
   ad.wrapS = T.RepeatWrapping
-  ad.repeat.x = 12
+  ad.repeat.x = Math.round(12 * scale)
   for (let side = 0; side < 4; side++) {
     const group = new T.Group()
     group.rotation.y = (side * Math.PI) / 2
     scene.add(group)
     const wall = new T.Mesh(
-      new T.PlaneGeometry(SIZE * 2, 3.8),
+      new T.PlaneGeometry(size * 2, 3.8),
       new T.MeshBasicMaterial({ map: ad }),
     )
-    wall.position.set(0, 1.9, -SIZE)
+    wall.position.set(0, 1.9, -size)
     group.add(wall)
     for (const y of [0.14, 3.85])
-      box(group, SIZE * 2, 0.21, 0.24, 0, y, -SIZE, 0xff3193)
+      box(group, size * 2, 0.21, 0.24, 0, y, -size, 0xff3193)
   }
 
   // Each jump has a luminous runway facing its low end and a striped back.
@@ -144,22 +146,26 @@ function arena(scene, sky, glow, metal) {
   }
   return bg
 }
-export function createWorld(parent, quality) {
+export function createWorld(parent, quality, layout) {
   const renderer = new T.WebGLRenderer({
     antialias: quality !== 'low',
     powerPreference: 'high-performance',
   })
   parent.replaceChildren(renderer.domElement)
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(67, 1, 0.1, 1100)
+    camera = new T.PerspectiveCamera(67, 1, 0.1, 1100 * layout.scale)
   scene.background = new T.Color(0x04081b)
-  scene.fog = new T.FogExp2(0x32366d, 0.0036)
+  scene.fog = new T.FogExp2(0x32366d, 0.0036 / layout.scale)
   scene.add(camera)
   const wind = slipstream(camera)
   const glow = createGlow()
-  const deck = raceDeck(scene, camera, quality, sky)
-  const bg = arena(scene, sky, glow, deck.metal)
-  const animate = stadium(scene, glow, texture)
+  const deck = raceDeck(scene, camera, quality, sky, layout)
+  const bg = arena(scene, sky, glow, deck.metal, layout)
+  // Scale only the stadium shell. Bikes, ramp geometry and trails retain their dimensions.
+  const stands = new T.Group()
+  stands.scale.setScalar(layout.scale)
+  scene.add(stands)
+  const animate = stadium(stands, glow, texture)
   const stations = energyStations(scene, glow)
   const racers = new Map(),
     bursts = explosions(scene, glow, quality)
@@ -231,7 +237,10 @@ export function createWorld(parent, quality) {
         x = me.x + (camera.position.x - me.x) * f,
         z = me.z + (camera.position.z - me.z) * f
       const y = eye + (camera.position.y - eye) * f
-      if (solid(x, z, 0.25) || surface(x, z).height > y - 0.12) {
+      if (
+        solid(x, z, 0.25, layout.size) ||
+        surface(x, z, layout.launchers).height > y - 0.12
+      ) {
         camera.position.lerp(new T.Vector3(me.x, eye, me.z), 1 - (i - 1) / 16)
         break
       }

@@ -1,9 +1,8 @@
 import * as T from 'three'
-import { SIZE } from './map.js'
 
 // The reference plane is y = 0. Reflect the camera and its aim, then flip
 // screen Y when sampling. The floor and floating name tags use layer 1.
-export function raceDeck(scene, camera, quality, sky) {
+export function raceDeck(scene, camera, quality, sky, layout) {
   const metal = new T.TextureLoader().load(
     new URL('../art/deck.webp', import.meta.url).href,
   )
@@ -22,7 +21,8 @@ export function raceDeck(scene, camera, quality, sky) {
     deck: { value: metal },
     clockTime: { value: 0 },
     reflected: { value: target?.texture ?? null },
-    edge: { value: SIZE },
+    edge: { value: layout.size },
+    dialRadius: { value: layout.dialRadius },
   }
   const mat = new T.ShaderMaterial({
     uniforms,
@@ -39,7 +39,7 @@ export function raceDeck(scene, camera, quality, sky) {
   varying vec3 pos;
   varying vec4 clipPos;
   uniform sampler2D city,deck,reflected;
-  uniform float clockTime,edge;
+  uniform float clockTime,edge,dialRadius;
   float line(float delta,float width){
     float aa=max(.008,fwidth(delta)*.65);
     return 1.-smoothstep(width-aa,width+aa,abs(delta));
@@ -89,7 +89,7 @@ export function raceDeck(scene, camera, quality, sky) {
    float radius=length(p);
    float angle=atan(p.y,p.x);
    float sector=step(.16,fract(angle*1.27324+.08));
-   float r=radius-42.;
+   float r=radius-dialRadius;
    vec3 accent=mix(ice,violet,.5+.5*sin(angle*4.));
    float ticks=step(.71,fract(angle*22.91831));
    float arcs=line(r,.12)+.48*line(r+2.25,.04)+.33*line(r-.55,.04);
@@ -106,7 +106,10 @@ export function raceDeck(scene, camera, quality, sky) {
    #include <colorspace_fragment>
   }`,
   })
-  const floor = new T.Mesh(new T.PlaneGeometry(SIZE * 2, SIZE * 2), mat)
+  const floor = new T.Mesh(
+    new T.PlaneGeometry(layout.size * 2, layout.size * 2),
+    mat,
+  )
   floor.rotation.x = -Math.PI / 2
   floor.layers.set(1)
   camera.layers.enable(1)

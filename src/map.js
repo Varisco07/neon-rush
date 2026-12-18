@@ -7,12 +7,12 @@ export const launchers = [
   { x: 60, z: -125, sign: 1, cross: true },
 ]
 export const RAMP = { halfWidth: 8, halfLength: 13, height: 5.2 }
-export function solid(x, z, r = 0) {
-  if (Math.max(Math.abs(x), Math.abs(z)) > SIZE - r) return 'wall'
+export function solid(x, z, r = 0, size = SIZE) {
+  if (Math.max(Math.abs(x), Math.abs(z)) > size - r) return 'wall'
 }
 const floor = { height: 0 }
-export function surface(x, z) {
-  for (const k of launchers) {
+export function surface(x, z, ramps = launchers) {
+  for (const k of ramps) {
     const u = (k.cross ? x - k.x : z - k.z) * k.sign
     const side = k.cross ? z - k.z : x - k.x
     const { halfWidth, halfLength, height } = RAMP
@@ -32,19 +32,18 @@ export function directionSlope(ground, a) {
   return (ground.slope || 0) * (ground.cross ? Math.sin(a) : -Math.cos(a))
 }
 
-// Fill opposite sectors first. Offset the approach so the riders pass
-// close to one another without an automatic head-on crash in a duel.
-export const GRID_ORDER = [
-  0, 10, 15, 5, 3, 13, 18, 8, 1, 11, 6, 16, 4, 14, 9, 19, 2, 12, 7, 17,
-]
-export const STARTS = Array.from({ length: GRID_ORDER.length }, (_, n) => {
-  const a = (n * Math.PI) / 10
-  return {
-    x: 12 * Math.cos(a) - 120 * Math.sin(a),
-    z: 120 * Math.cos(a) + 12 * Math.sin(a),
-    a,
-  }
-})
+// A shared rotation selects the first of twenty evenly spaced lanes.
+export const GRID_SLOTS = 20
+function startingLanes(radius, offset) {
+  return Array.from({ length: GRID_SLOTS }, (_, n) => {
+    const a = (n * 2 * Math.PI) / GRID_SLOTS
+    return {
+      x: offset * Math.cos(a) - radius * Math.sin(a),
+      z: radius * Math.cos(a) + offset * Math.sin(a),
+      a,
+    }
+  })
+}
 export const POWER = {
   shield: { name: 'Scudo', color: '#32e7ff', duration: 15 },
   turbo: { name: 'Turbo', color: '#ffbb32', duration: 4 },
@@ -79,4 +78,37 @@ export function newPickups() {
     pad,
     until: 0,
   }))
+}
+
+// Half-width in metres. Keep small matches compact and expand faster as
+// the grid fills, from a 316 m duel to 800 m with all twenty slots taken.
+export function arenaSize(count) {
+  const extra = Math.max(0, Math.min(count, GRID_SLOTS) - 2)
+  return SIZE + Math.round(4 * extra + 170 * (extra / (GRID_SLOTS - 2)) ** 2)
+}
+
+// Derive once from the starting roster, never from the number of survivors.
+// Widen the centre passing lanes too, so riders don't all aim at one point.
+export function arenaFor(count) {
+  const size = arenaSize(count)
+  const scale = size / SIZE
+  const offset = 12 * scale * scale
+  const expand = (point) => ({
+    ...point,
+    x: point.x * scale,
+    z: point.z * scale,
+  })
+  const pads = PADS.map(expand)
+  // Keep the three opening pickups on their respective approach lanes.
+  pads[0].x = offset
+  pads[1].z = -offset
+  pads[2].x = -offset
+  return {
+    size,
+    scale,
+    pads,
+    dialRadius: 42 * scale,
+    starts: startingLanes(120 * scale, offset),
+    launchers: launchers.map(expand),
+  }
 }

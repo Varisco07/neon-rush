@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newMatch, step, STEP, SPEED } from '../src/sim.js'
-import { PADS, STARTS, launchers, solid, surface } from '../src/map.js'
+import { arenaFor, launchers, solid, surface } from '../src/map.js'
 function match(x = 12, z = 120, a = 0) {
   const game = newMatch(
     [
@@ -30,11 +30,12 @@ function match(x = 12, z = 120, a = 0) {
 }
 const forward = { throttle: true }
 test('All starts and energy sites sit on the open floor', () => {
-  for (const b of [...STARTS, ...PADS]) {
+  const { starts, pads } = arenaFor(2)
+  for (const b of [...starts, ...pads]) {
     assert.equal(solid(b.x, b.z, 3), undefined)
     assert.equal(surface(b.x, b.z).height, b.y || 0)
   }
-  assert.equal(new Set(STARTS.map((p) => p.x + ',' + p.z)).size, 20)
+  assert.equal(new Set(starts.map((p) => p.x + ',' + p.z)).size, 20)
 })
 test('Turbo is available only after pickup, uses one tap, drains completely and never recharges', () => {
   const { game, p, run } = match()

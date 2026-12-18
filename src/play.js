@@ -1,22 +1,13 @@
-import {
-  COLORS,
-  SIZE,
-  SPEED,
-  STEP,
-  LIFE,
-  turnRate,
-  step,
-  newMatch,
-} from './sim.js'
-import { launchers, PADS, POWER, RAMP } from './map.js'
+import { COLORS, SPEED, STEP, LIFE, turnRate, step, newMatch } from './sim.js'
+import { POWER, RAMP } from './map.js'
 import { symbols, cells } from './effects.js'
 import { createWorld } from './world.js'
 import { standings } from './results.js'
 import { tone, engine } from './audio.js'
 const $ = (id) => document.getElementById(id)
 const radar = $('radar').getContext('2d')
-const scale = 168 / SIZE
 function map(ctx, s, id, large = false) {
+  const scale = 168 / s.arena.size
   ctx.clearRect(0, 0, 360, 360)
   ctx.fillStyle = '#020c1bc9'
   ctx.fillRect(0, 0, 360, 360)
@@ -33,14 +24,14 @@ function map(ctx, s, id, large = false) {
     ctx.stroke()
   }
   ctx.fillStyle = '#b469ff77'
-  for (const ramp of launchers) {
+  for (const ramp of s.arena.launchers) {
     const w = scale * (ramp.cross ? RAMP.halfLength : RAMP.halfWidth)
     const h = scale * (ramp.cross ? RAMP.halfWidth : RAMP.halfLength)
     ctx.fillRect(ramp.x * scale - w, ramp.z * scale - h, 2 * w, 2 * h)
   }
   ctx.strokeStyle = '#48deff55'
   ctx.beginPath()
-  ctx.arc(0, 0, 42 * scale, 0, Math.PI * 2)
+  ctx.arc(0, 0, s.arena.dialRadius * scale, 0, Math.PI * 2)
   ctx.stroke()
   ctx.strokeStyle = '#f23799'
   ctx.lineWidth = 2
@@ -48,7 +39,7 @@ function map(ctx, s, id, large = false) {
   const cell = symbols.naturalHeight
   for (const item of s.pickups) {
     if (item.until || !cell) continue
-    const pad = PADS[item.pad]
+    const pad = s.arena.pads[item.pad]
     const r = large ? 10 : 17
     ctx.drawImage(
       symbols,
@@ -154,7 +145,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
     holdUntil = 0,
     follow = id
   try {
-    world = createWorld($('scene'), quality)
+    world = createWorld($('scene'), quality, s.arena)
   } catch {
     notice('WebGL non disponibile. Visuale dall’alto attiva.')
     world = flatWorld()
@@ -374,7 +365,7 @@ export function match({ roster, grid, id, room, quality, onEnd, notice }) {
         (t) =>
           Array.isArray(t) &&
           Number.isInteger(t[0]) &&
-          PADS[t[0]] &&
+          s.arena.pads[t[0]] &&
           Number.isFinite(t[1]),
       ) ||
       !Array.isArray(data.events)

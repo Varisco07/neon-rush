@@ -1,4 +1,4 @@
-import { PADS, POWER, RAMP, surface, directionSlope } from './map.js'
+import { POWER, RAMP, surface, directionSlope } from './map.js'
 const gravity = 38
 export function energyState() {
   return {
@@ -17,18 +17,21 @@ export function energyState() {
 }
 
 export function refreshPickups(s) {
+  const { pads } = s.arena
   for (const pickup of s.pickups) {
     if (!pickup.until || pickup.until > s.t) continue
-    const available = PADS.map((_, i) => i).filter(
-      (i) =>
-        !s.pickups.some((other) => other.pad === i) &&
-        !s.riders.some(
-          (p) =>
-            p.lives &&
-            !p.wait &&
-            Math.hypot(p.x - PADS[i].x, p.z - PADS[i].z) < 12,
-        ),
-    )
+    const available = pads
+      .map((_, i) => i)
+      .filter(
+        (i) =>
+          !s.pickups.some((other) => other.pad === i) &&
+          !s.riders.some(
+            (p) =>
+              p.lives &&
+              !p.wait &&
+              Math.hypot(p.x - pads[i].x, p.z - pads[i].z) < 12,
+          ),
+      )
     if (available.length) {
       pickup.pad = available[Math.floor(Math.random() * available.length)]
       pickup.until = 0
@@ -39,7 +42,7 @@ export function collect(p, s) {
   if (p.power || p.air || p.shield > 0 || p.boost || p.blocked) return
   for (const item of s.pickups) {
     if (item.until) continue
-    const pad = PADS[item.pad]
+    const pad = s.arena.pads[item.pad]
     if (
       Math.abs(p.y - pad.y) > 2 ||
       Math.hypot(p.x - pad.x, p.z - pad.z) > 3.75
@@ -76,8 +79,8 @@ export function updatePower(p, action, dt) {
   return true
 }
 
-export function moveVertical(p, from, dt) {
-  const to = surface(p.x, p.z)
+export function moveVertical(p, from, dt, ramps) {
+  const to = surface(p.x, p.z, ramps)
   const incline = directionSlope(from, p.a)
   // The sides of the launch ramps are solid.
   if (to.height > p.y + 0.36) return 'ramp'
